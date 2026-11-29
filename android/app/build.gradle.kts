@@ -1,5 +1,8 @@
 import java.util.Properties
 import java.io.FileInputStream
+import java.nio.file.Files
+import java.security.KeyStore
+import java.security.MessageDigest
 
 plugins {
     id("com.android.application")
@@ -53,20 +56,38 @@ android {
     }
 
     buildTypes {
-        release {
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                val rel = signingConfigs.getByName("release")
-                if (rel.storeFile?.exists() == true) {
-                    println("--> [SIGNING] Usando Release Keystore: ${rel.storeFile?.name} (alias: ${rel.keyAlias})")
-                    rel
-                } else {
-                    println("--> [SIGNING] AVISO: Archivo keystore no encontrado en disco. Usando DEBUG.")
-                    signingConfigs.getByName("debug")
+        val resolvedReleaseSigning = if (keystorePropertiesFile.exists()) {
+            val rel = signingConfigs.getByName("release")
+            val ksFile = rel.storeFile
+            if (ksFile?.exists() == true) {
+                val sha256 = try {
+                    val ks = KeyStore.getInstance(KeyStore.getDefaultType())
+                    FileInputStream(ksFile).use { fis ->
+                        ks.load(fis, rel.storePassword?.toCharArray())
+                    }
+                    val cert = ks.getCertificate(rel.keyAlias)
+                    val digest = MessageDigest.getInstance("SHA-256").digest(cert.encoded)
+                    digest.joinToString(":") { "%02X".format(it) }.take(23) + "..."
+                } catch (_: Exception) {
+                    "N/A"
                 }
+                println("--> [SIGNING] Usando Release Keystore: ${ksFile.name} (alias: ${rel.keyAlias}, SHA-256: $sha256)")
+                rel
             } else {
-                println("--> [SIGNING] AVISO: key.properties no encontrado. Usando DEBUG.")
+                println("--> [SIGNING] AVISO: Archivo keystore no encontrado en disco. Usando DEBUG.")
                 signingConfigs.getByName("debug")
             }
+        } else {
+            println("--> [SIGNING] AVISO: key.properties no encontrado. Usando DEBUG.")
+            signingConfigs.getByName("debug")
+        }
+
+        debug {
+            signingConfig = resolvedReleaseSigning
+        }
+
+        release {
+            signingConfig = resolvedReleaseSigning
             // Habilitar R8 para eliminar código no usado y optimizar el bytecode.
             isMinifyEnabled = true
             isShrinkResources = true
@@ -108,15 +129,33 @@ tasks.matching { it.name.contains("NativeSymbolTables") }.configureEach {
     enabled = false
 }
 
-// Asegurar permisos de escritura en intermediates de librerías nativas en Windows
-tasks.matching { it.name.contains("NativeLibs") }.configureEach {
+fun clearDosReadOnly(dir: File) {
+    if (!dir.exists()) return
+    dir.walkBottomUp().forEach { f ->
+        try {
+            Files.setAttribute(f.toPath(), "dos:readonly", false)
+        } catch (_: Exception) {
+            f.setWritable(true)
+        }
+    }
+}
+
+// Limpiar atributo DOS ReadOnly de Windows en todo build/intermediates antes de compilar,
+// empaquetar o fusionar librerías nativas/assets.
+tasks.matching {
+    it.name == "preBuild" ||
+        it.name.contains("NativeLibs") ||
+        it.name.startsWith("package") ||
+        it.name.startsWith("cleanMerge")
+}.configureEach {
     doFirst {
         val buildDir = project.layout.buildDirectory.asFile.get()
-        val nativeLibsDir = File(buildDir, "intermediates/merged_native_libs")
-        if (nativeLibsDir.exists()) {
-            nativeLibsDir.walkBottomUp().forEach { f ->
-                f.setWritable(true)
-            }
+        if (name.contains("NativeLibs")) {
+            val nativeLibsDir = File(buildDir, "intermediates/merged_native_libs")
+            clearDosReadOnly(nativeLibsDir)
+            nativeLibsDir.deleteRecursively()
+        } else {
+            clearDosReadOnly(File(buildDir, "intermediates"))
         }
     }
 }
