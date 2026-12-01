@@ -5,6 +5,7 @@ import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import '../../providers/glass_settings_provider.dart';
 import '../constants/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../theme/liquid_glass_presets.dart';
 
 enum GlassToastType { info, success, warning, error }
 
@@ -145,21 +146,22 @@ class _GlassToastWidget extends ConsumerWidget {
       return innerContent;
     }
 
+    final Color accentTint;
+    switch (type) {
+      case GlassToastType.success:
+        accentTint = AppColors.signalAqua;
+      case GlassToastType.warning:
+        accentTint = AppColors.amberTolerance;
+      case GlassToastType.error:
+        accentTint = AppColors.terracottaRule;
+      case GlassToastType.info:
+        accentTint = scheme.primary;
+    }
+
     return LiquidGlassLens(
-      style: LiquidGlassStyle(
-        shape: const LiquidGlassShape.continuousRoundedRectangle(
-          cornerRadius: 20,
-        ),
-        refractionIndex: 1.28,
-        refractionWidth: 28,
-        magnification: 1.04,
-        dispersion: 4.5,
-        blur: 3.5,
-        color: isDark
-            ? const Color(0x0A000000)
-            : const Color(0x0EFFFFFF),
-        specular: const LiquidGlassLight.specular(thickness: 0),
-        glow: const LiquidGlassLight.glow(thickness: 0),
+      style: LiquidGlassPresets.toastStyle(
+        isDark: isDark,
+        accentTint: accentTint,
       ),
       child: innerContent,
     );

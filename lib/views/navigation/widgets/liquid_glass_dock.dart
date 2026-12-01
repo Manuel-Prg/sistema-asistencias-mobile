@@ -4,10 +4,12 @@ import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/liquid_glass_presets.dart';
 import 'nav_tab_item.dart';
 
-/// Barra inferior flotante estilo Liquid Glass con animación de división
-/// en dos islas (pestaña activa + búsqueda rápida) al hacer scroll.
+/// Barra inferior flotante estilo Liquid Glass (`liquid_glass_easy: ^5.2.0`)
+/// con luz especular real, refracción óptica, física táctil `LiquidGlassFlex`
+/// y animación de división en dos islas al hacer scroll.
 class LiquidGlassDock extends StatelessWidget {
   final List<NavTabItem> tabs;
   final int currentIndex;
@@ -30,10 +32,11 @@ class LiquidGlassDock extends StatelessWidget {
     final activeColor = Theme.of(context).colorScheme.primary;
 
     return SafeArea(
+      top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         child: SizedBox(
-          height: 58,
+          height: 62,
           child: AnimatedBuilder(
             animation: splitAnimation,
             builder: (context, child) {
@@ -92,24 +95,15 @@ class LiquidGlassDock extends StatelessWidget {
   Widget _buildFullDock(bool isDark) {
     return RepaintBoundary(
       child: SizedBox(
-        height: 58,
+        height: 62,
         child: LiquidGlassLens(
-          style: LiquidGlassStyle(
-            shape: const LiquidGlassShape.continuousRoundedRectangle(
-              cornerRadius: 29,
-            ),
-            refractionIndex: 1.28,
-            refractionWidth: 28,
-            magnification: 1.04,
-            dispersion: 4.5,
-            blur: 3.5,
-            color: isDark ? const Color(0x0A000000) : const Color(0x0EFFFFFF),
-            specular: const LiquidGlassLight.specular(thickness: 0),
-            glow: const LiquidGlassLight.glow(thickness: 0),
+          style: LiquidGlassPresets.dockStyle(
+            isDark: isDark,
+            cornerRadius: 31,
+            refractionWidth: 26,
           ),
-          child: Container(
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(29)),
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: List.generate(tabs.length, (index) {
@@ -139,40 +133,26 @@ class LiquidGlassDock extends StatelessWidget {
           HapticFeedback.lightImpact();
           onUnsplit();
         },
-        child: Tooltip(
-          message: currentTab.label,
-          child: SizedBox(
-            width: 54,
-            height: 54,
-            child: LiquidGlassLens(
-              style: LiquidGlassStyle(
-                shape: const LiquidGlassShape.continuousRoundedRectangle(
-                  cornerRadius: 27,
-                ),
-                refractionIndex: 1.28,
-                refractionWidth: 20,
-                magnification: 1.05,
-                dispersion: 4.5,
-                blur: 3.5,
-                color: isDark
-                    ? const Color(0x0E000000)
-                    : const Color(0x12FFFFFF),
-                specular: const LiquidGlassLight.specular(thickness: 0),
-                glow: const LiquidGlassLight.glow(thickness: 0),
+        child: SizedBox(
+          width: 56,
+          height: 56,
+          child: LiquidGlassLens(
+            touch: const LiquidGlassTouch.flexing(LiquidGlassFlex()),
+            style: LiquidGlassPresets.dockStyle(
+              isDark: isDark,
+              cornerRadius: 28,
+              refractionWidth: 20,
+            ),
+            child: Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: activeColor.withValues(alpha: isDark ? 0.24 : 0.14),
               ),
-              child: Container(
-                width: 54,
-                height: 54,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: activeColor.withValues(alpha: isDark ? 0.22 : 0.12),
-                ),
-                child: Center(
-                  child: Icon(
-                    currentTab.selectedIcon,
-                    size: 24,
-                    color: activeColor,
-                  ),
+              child: Center(
+                child: Icon(
+                  currentTab.selectedIcon,
+                  size: 24,
+                  color: activeColor,
                 ),
               ),
             ),
@@ -196,38 +176,21 @@ class LiquidGlassDock extends StatelessWidget {
             onUnsplit();
           }
         },
-        child: Tooltip(
-          message: 'Buscar recursos',
-          child: SizedBox(
-            width: 54,
-            height: 54,
-            child: LiquidGlassLens(
-              style: LiquidGlassStyle(
-                shape: const LiquidGlassShape.continuousRoundedRectangle(
-                  cornerRadius: 27,
-                ),
-                refractionIndex: 1.28,
-                refractionWidth: 20,
-                magnification: 1.05,
-                dispersion: 4.5,
-                blur: 3.5,
-                color: isDark
-                    ? const Color(0x0E000000)
-                    : const Color(0x12FFFFFF),
-                specular: const LiquidGlassLight.specular(thickness: 0),
-                glow: const LiquidGlassLight.glow(thickness: 0),
-              ),
-              child: Container(
-                width: 54,
-                height: 54,
-                decoration: const BoxDecoration(shape: BoxShape.circle),
-                child: Center(
-                  child: Icon(
-                    Icons.search_rounded,
-                    size: 23,
-                    color: isDark ? Colors.white : AppColors.mineralInk,
-                  ),
-                ),
+        child: SizedBox(
+          width: 56,
+          height: 56,
+          child: LiquidGlassLens(
+            touch: const LiquidGlassTouch.flexing(LiquidGlassFlex()),
+            style: LiquidGlassPresets.dockStyle(
+              isDark: isDark,
+              cornerRadius: 28,
+              refractionWidth: 20,
+            ),
+            child: Center(
+              child: Icon(
+                Icons.search_rounded,
+                size: 23,
+                color: isDark ? Colors.white : AppColors.mineralInk,
               ),
             ),
           ),
@@ -265,23 +228,31 @@ class _GlassNavItem extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(vertical: 4),
           decoration: BoxDecoration(
             color: isSelected
                 ? (isDark
-                      ? Colors.white.withValues(alpha: 0.14)
+                      ? Colors.white.withValues(alpha: 0.16)
                       : activeColor.withValues(alpha: 0.14))
                 : Colors.transparent,
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(24),
+            border: isSelected
+                ? Border.all(
+                    color: isDark
+                        ? Colors.white.withValues(alpha: 0.24)
+                        : activeColor.withValues(alpha: 0.28),
+                    width: 0.9,
+                  )
+                : null,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               AnimatedScale(
-                scale: isSelected ? 1.15 : 1.0,
+                scale: isSelected ? 1.14 : 1.0,
                 duration: const Duration(milliseconds: 240),
                 curve: Curves.easeOutBack,
                 child: AnimatedSwitcher(
@@ -306,7 +277,11 @@ class _GlassNavItem extends StatelessWidget {
                   color: isSelected ? activeColor : inactiveColor,
                   letterSpacing: 0.1,
                 ),
-                child: Text(label),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),

@@ -75,17 +75,37 @@ class _LoginViewState extends ConsumerState<LoginView> {
         .authenticateWithBiometrics();
     if (!ok) return;
 
+    final creds = await ref
+        .read(securitySettingsProvider.notifier)
+        .readSavedCredentialsOnDemand();
+    final savedEmail = creds?['email'];
+    final savedPassword = creds?['password'];
+    if (savedEmail == null || savedPassword == null) return;
+
     final success = await ref
         .read(authProvider.notifier)
-        .signIn(security.savedEmail!, security.savedPassword!);
+        .signIn(savedEmail, savedPassword);
     if (success) {
       await ref
           .read(securitySettingsProvider.notifier)
           .onSuccessfulLogin(
-            email: security.savedEmail!,
-            password: security.savedPassword!,
+            email: savedEmail,
+            password: savedPassword,
             rememberMe: true,
           );
+    }
+  }
+
+  Future<void> _autoFillSavedCredentials() async {
+    final creds = await ref
+        .read(securitySettingsProvider.notifier)
+        .readSavedCredentialsOnDemand();
+    if (!mounted || creds == null) return;
+    if (_emailController.text.isEmpty && creds['email'] != null) {
+      _emailController.text = creds['email']!;
+    }
+    if (_passwordController.text.isEmpty && creds['password'] != null) {
+      _passwordController.text = creds['password']!;
     }
   }
 
@@ -102,8 +122,10 @@ class _LoginViewState extends ConsumerState<LoginView> {
         if (securityState.savedEmail != null) {
           _emailController.text = securityState.savedEmail!;
         }
-        if (securityState.savedPassword != null) {
-          _passwordController.text = securityState.savedPassword!;
+        if (securityState.hasSavedCredentials) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _autoFillSavedCredentials();
+          });
         }
       }
     }

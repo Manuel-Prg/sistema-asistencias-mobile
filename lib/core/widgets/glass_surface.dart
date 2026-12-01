@@ -1,13 +1,13 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 
-import '../constants/app_colors.dart';
 import '../../providers/glass_settings_provider.dart';
+import '../constants/app_colors.dart';
+import '../theme/liquid_glass_presets.dart';
 
-/// Superficie con efecto de vidrio esmerilado translúcido estilo iOS (Liquid Glass)
-/// con desenfoque gaussiano en tiempo real, refracción y contornos configurables.
+/// Superficie con efecto de cristal líquido (`liquid_glass_easy: ^5.2.0`)
+/// con refracción real, luz especular perimetral y modo ligero Material 3.
 class GlassSurface extends ConsumerWidget {
   final Widget child;
   final BorderRadius? borderRadius;
@@ -36,9 +36,9 @@ class GlassSurface extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(glassSettingsProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final radius = borderRadius ?? BorderRadius.circular(16);
+    final radius = borderRadius ?? BorderRadius.circular(20);
 
-    // Modo Material 3 Expressive: tarjetas tonales planas sin borde, radio amplio y 0 BackdropFilter
+    // Modo Material 3 Expressive: tarjetas tonales planas sin borde, radio amplio y 0 blur
     if (settings.isMaterial3) {
       final scheme = Theme.of(context).colorScheme;
       final baseCardColor = scheme.surfaceContainerLow;
@@ -71,133 +71,119 @@ class GlassSurface extends ConsumerWidget {
     }
 
     final opacity = settings.effectiveOpacity;
-
-    // Colores base con ajuste de opacidad según preferencia del usuario
     final defaultBaseColor = isDark
         ? AppColors.pondCardDark
         : AppColors.sillarCard;
     final activeBase = tintColor ?? defaultBaseColor;
 
-    // Si el color base es oscuro (como la tarjeta principal de check-in en azul estanque)
-    // y se encuentra sobre un fondo claro, modulamos con gracia para que el texto conserve
-    // legibilidad pero responda al deslizador de transparencia del usuario.
     final isDarkBase = activeBase.computeLuminance() < 0.20;
     final effectiveAlpha = (!isDark && isDarkBase)
         ? (0.38 + (1.0 - settings.transparency) * 0.44).clamp(0.30, 0.85)
         : opacity;
 
-    // Gradiente de refracción de vidrio estilo iOS sobre negro AMOLED
-    final darkTop = tintColor ?? const Color(0xFF18181C);
-    final darkBottom = tintColor != null
-        ? tintColor!.withValues(alpha: 0.80)
-        : const Color(0xFF0F0F12);
-
-    final gradient = LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: isDark
-          ? [
-              darkTop.withValues(
-                alpha: (effectiveAlpha * 1.15).clamp(0.04, 0.94),
-              ),
-              darkBottom.withValues(
-                alpha: (effectiveAlpha * 0.82).clamp(0.03, 0.90),
-              ),
-            ]
-          : [
-              activeBase.withValues(
-                alpha: (effectiveAlpha * 1.06).clamp(0.04, 0.96),
-              ),
-              activeBase.withValues(
-                alpha: (effectiveAlpha * 0.88).clamp(0.03, 0.92),
-              ),
-            ],
-    );
-
-    // Contorno decorativo de cristal óptico puro
-    final border = settings.showBorders
-        ? Border.all(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.28)
-                : Colors.white.withValues(alpha: 0.65),
-            width: 1.2,
+    // Color de tinte equilibrado para el lente Liquid Glass
+    final Color lensTint = isDark
+        ? (tintColor ?? const Color(0xFF161820)).withValues(
+            alpha: (effectiveAlpha * 0.92).clamp(0.14, 0.86),
           )
-        : null;
+        : activeBase.withValues(
+            alpha: (effectiveAlpha * 0.88).clamp(0.16, 0.88),
+          );
 
-    final shadow = [
-      BoxShadow(
-        color: isDark
-            ? Colors.black.withValues(alpha: 0.45)
-            : AppColors.primary.withValues(alpha: 0.06),
-        blurRadius: isDark ? 20 : 16,
-        spreadRadius: isDark ? -1 : 0,
-        offset: const Offset(0, 6),
-      ),
-      if (isDark && enableRefraction)
-        BoxShadow(
-          color: Colors.white.withValues(alpha: 0.04),
-          blurRadius: 12,
-          spreadRadius: -2,
-          offset: const Offset(0, 2),
-        ),
-    ];
+    final cornerRadiusValue = radius.topLeft.x;
+    final useOpticalLens = enableRefraction && settings.enableBlur;
 
-    Widget content = Container(
-      width: width,
-      height: height,
-      padding: padding,
-      decoration: BoxDecoration(
-        shape: shape,
-        gradient: gradient,
-        borderRadius: shape == BoxShape.circle ? null : radius,
-        border: border,
-      ),
-      child: child,
-    );
+    Widget innerContent = padding != null
+        ? Padding(padding: padding!, child: child)
+        : child;
 
-    final effectiveSigma = settings.blurSigma.clamp(0.0, 8.0);
-    final shouldBlur = (settings.enableBlur == true) &&
-        (effectiveSigma > 0) &&
-        enableRefraction;
-
-    Widget visual;
-    if (shouldBlur) {
-      visual = shape == BoxShape.circle
-          ? ClipOval(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(
-                  sigmaX: effectiveSigma,
-                  sigmaY: effectiveSigma,
-                ),
-                child: content,
-              ),
-            )
-          : ClipRRect(
-              borderRadius: radius,
-              child: BackdropFilter(
-                filter: ImageFilter.blur(
-                  sigmaX: effectiveSigma,
-                  sigmaY: effectiveSigma,
-                ),
-                child: content,
-              ),
-            );
-    } else {
-      visual = shape == BoxShape.circle
-          ? ClipOval(child: content)
-          : ClipRRect(borderRadius: radius, child: content);
+    if (width != null || height != null) {
+      innerContent = SizedBox(width: width, height: height, child: innerContent);
     }
 
-    Widget result = RepaintBoundary(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          shape: shape,
-          borderRadius: shape == BoxShape.circle ? null : radius,
-          boxShadow: shadow,
+    Widget result;
+    if (useOpticalLens) {
+      // Cristal líquido óptico real (refracción, dispersión sutil, luz especular y sombra de contacto)
+      result = RepaintBoundary(
+        child: LiquidGlassLens(
+          style: LiquidGlassPresets.cardStyle(
+            isDark: isDark,
+            cornerRadius: cornerRadiusValue,
+            tintColor: lensTint,
+            blurSigma: settings.blurSigma,
+            showBorders: settings.showBorders,
+            isCircle: shape == BoxShape.circle,
+            liteGlass: false,
+          ),
+          child: innerContent,
         ),
-        child: visual,
-      ),
-    );
+      );
+    } else {
+      // Modo alto rendimiento o tarjetas secundarias dentro de listas largas:
+      // superficie translúcida pulida con reflejo superior sin costo de shader
+      final darkTop = tintColor ?? const Color(0xFF181A22);
+      final darkBottom = tintColor != null
+          ? tintColor!.withValues(alpha: 0.80)
+          : const Color(0xFF101218);
+
+      final gradient = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: isDark
+            ? [
+                darkTop.withValues(
+                  alpha: (effectiveAlpha * 1.08).clamp(0.14, 0.92),
+                ),
+                darkBottom.withValues(
+                  alpha: (effectiveAlpha * 0.85).clamp(0.10, 0.88),
+                ),
+              ]
+            : [
+                activeBase.withValues(
+                  alpha: (effectiveAlpha * 1.04).clamp(0.16, 0.94),
+                ),
+                activeBase.withValues(
+                  alpha: (effectiveAlpha * 0.88).clamp(0.12, 0.90),
+                ),
+              ],
+      );
+
+      final border = settings.showBorders
+          ? Border.all(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.20)
+                  : Colors.white.withValues(alpha: 0.72),
+              width: 1.1,
+            )
+          : null;
+
+      result = RepaintBoundary(
+        child: Container(
+          decoration: BoxDecoration(
+            shape: shape,
+            gradient: gradient,
+            borderRadius: shape == BoxShape.circle ? null : radius,
+            border: border,
+            boxShadow: [
+              BoxShadow(
+                color: isDark
+                    ? Colors.black.withValues(alpha: 0.38)
+                    : AppColors.primary.withValues(alpha: 0.06),
+                blurRadius: isDark ? 16 : 14,
+                spreadRadius: isDark ? -1 : 0,
+                offset: const Offset(0, 5),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: shape == BoxShape.circle
+                ? BorderRadius.circular(999)
+                : radius,
+            child: innerContent,
+          ),
+        ),
+      );
+    }
 
     if (margin != null) {
       result = Padding(padding: margin!, child: result);
@@ -234,8 +220,8 @@ class GlassDialog extends StatelessWidget {
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: GlassSurface(
         tintColor: isDark
-            ? const Color(0xFF141418)
-            : Colors.white.withValues(alpha: 0.96),
+            ? const Color(0xFF14161D)
+            : Colors.white.withValues(alpha: 0.92),
         borderRadius: borderRadius ?? BorderRadius.circular(24),
         padding: padding ?? const EdgeInsets.all(24),
         child: Column(

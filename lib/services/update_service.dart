@@ -5,6 +5,7 @@ import 'package:ota_update/ota_update.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/constants/supabase_config.dart';
 import '../models/app_version_info.dart';
 import 'supabase_service.dart';
 
@@ -169,6 +170,21 @@ class UpdateService {
     }
   }
 
+  /// Valida que la URL de descarga del APK use HTTPS y pertenezca al host
+  /// oficial de Supabase configurado para la app.
+  static bool isTrustedApkUrl(String url) {
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return false;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null) return false;
+    if (uri.scheme.toLowerCase() != 'https') return false;
+
+    final trustedHost = Uri.parse(SupabaseConfig.url).host.toLowerCase();
+    if (uri.host.toLowerCase() != trustedHost) return false;
+
+    return uri.path.toLowerCase().endsWith('.apk');
+  }
+
   /// Descarga el APK e inicia el instalador nativo de Android
   /// [onProgress]: Recibe el porcentaje de descarga (0 a 100)
   /// [onError]: Notifica si ocurrió un error para permitir descarga manual
@@ -178,6 +194,13 @@ class UpdateService {
     required void Function(OtaStatus status) onStatusChange,
     required void Function(String errorMessage) onError,
   }) {
+    if (!isTrustedApkUrl(apkUrl)) {
+      onError(
+        'Enlace de actualización no verificado. Debe provenir del servidor oficial por HTTPS.',
+      );
+      return null;
+    }
+
     try {
       return OtaUpdate()
           .execute(apkUrl, destinationFilename: 'sistema_asistencia_update.apk')
@@ -213,6 +236,7 @@ class UpdateService {
 
   /// Fallback: Abrir enlace directo en el navegador del dispositivo
   static Future<bool> openDirectDownloadUrl(String url) async {
+    if (!isTrustedApkUrl(url)) return false;
     try {
       final uri = Uri.parse(url);
       if (await canLaunchUrl(uri)) {

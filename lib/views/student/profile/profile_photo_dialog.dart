@@ -172,10 +172,10 @@ class _ProfilePhotoDialogContentState
       );
       return;
     }
-    if (!url.startsWith('http://') && !url.startsWith('https://')) {
+    if (!url.startsWith('https://')) {
       _showSnack(
         widget.parentContext,
-        'El enlace debe comenzar con https:// o http://',
+        'El enlace debe comenzar con https:// por seguridad',
         false,
       );
       return;
@@ -204,8 +204,7 @@ class _ProfilePhotoDialogContentState
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final themePrimary = Theme.of(context).colorScheme.primary;
     final currentText = _urlController.text.trim();
-    final hasValidUrl =
-        currentText.startsWith('http://') || currentText.startsWith('https://');
+    final hasValidUrl = currentText.startsWith('https://');
     final hasSelection = _selectedBytes != null || hasValidUrl;
 
     return GlassDialog(

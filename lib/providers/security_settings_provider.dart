@@ -7,7 +7,7 @@ class SecuritySettingsState {
   final bool isBiometricEnabled;
   final bool isRememberEnabled;
   final String? savedEmail;
-  final String? savedPassword;
+  final bool hasSavedCredentials;
   final bool isReady;
 
   const SecuritySettingsState({
@@ -15,30 +15,25 @@ class SecuritySettingsState {
     this.isBiometricEnabled = false,
     this.isRememberEnabled = false,
     this.savedEmail,
-    this.savedPassword,
+    this.hasSavedCredentials = false,
     this.isReady = false,
   });
-
-  bool get hasSavedCredentials =>
-      savedEmail != null &&
-      savedPassword != null &&
-      savedEmail!.isNotEmpty &&
-      savedPassword!.isNotEmpty;
 
   SecuritySettingsState copyWith({
     bool? isBiometricAvailable,
     bool? isBiometricEnabled,
     bool? isRememberEnabled,
     String? savedEmail,
-    String? savedPassword,
+    bool clearSavedEmail = false,
+    bool? hasSavedCredentials,
     bool? isReady,
   }) {
     return SecuritySettingsState(
       isBiometricAvailable: isBiometricAvailable ?? this.isBiometricAvailable,
       isBiometricEnabled: isBiometricEnabled ?? this.isBiometricEnabled,
       isRememberEnabled: isRememberEnabled ?? this.isRememberEnabled,
-      savedEmail: savedEmail ?? this.savedEmail,
-      savedPassword: savedPassword ?? this.savedPassword,
+      savedEmail: clearSavedEmail ? null : (savedEmail ?? this.savedEmail),
+      hasSavedCredentials: hasSavedCredentials ?? this.hasSavedCredentials,
       isReady: isReady ?? this.isReady,
     );
   }
@@ -62,14 +57,22 @@ class SecuritySettingsNotifier extends Notifier<SecuritySettingsState> {
     final rememberEnabled = await BiometricAuthService.isRememberEnabled();
     final creds = await BiometricAuthService.getSavedCredentials();
 
+    // No retenemos la contraseña en memoria en el estado global: solo guardamos
+    // si existen credenciales cifradas en Android Keystore y el correo.
     state = SecuritySettingsState(
       isBiometricAvailable: available,
       isBiometricEnabled: available && biometricEnabled,
       isRememberEnabled: rememberEnabled,
       savedEmail: creds?['email'],
-      savedPassword: creds?['password'],
+      hasSavedCredentials: creds != null,
       isReady: true,
     );
+  }
+
+  /// Lee las credenciales cifradas desde FlutterSecureStorage únicamente bajo demanda
+  /// (por ejemplo, justo después de confirmar la huella dactilar).
+  Future<Map<String, String>?> readSavedCredentialsOnDemand() async {
+    return BiometricAuthService.getSavedCredentials();
   }
 
   Future<void> setRememberEnabled(bool enabled) async {
@@ -80,8 +83,8 @@ class SecuritySettingsNotifier extends Notifier<SecuritySettingsState> {
       state = state.copyWith(
         isRememberEnabled: false,
         isBiometricEnabled: false,
-        savedEmail: null,
-        savedPassword: null,
+        clearSavedEmail: true,
+        hasSavedCredentials: false,
       );
     } else {
       state = state.copyWith(isRememberEnabled: true);
@@ -112,14 +115,14 @@ class SecuritySettingsNotifier extends Notifier<SecuritySettingsState> {
       state = state.copyWith(
         isRememberEnabled: true,
         savedEmail: email,
-        savedPassword: password,
+        hasSavedCredentials: true,
       );
     } else {
       await BiometricAuthService.clearCredentials();
       state = state.copyWith(
         isRememberEnabled: false,
-        savedEmail: null,
-        savedPassword: null,
+        clearSavedEmail: true,
+        hasSavedCredentials: false,
       );
     }
   }
@@ -132,7 +135,7 @@ class SecuritySettingsNotifier extends Notifier<SecuritySettingsState> {
       await BiometricAuthService.saveCredentials(email, newPassword);
       state = state.copyWith(
         savedEmail: email,
-        savedPassword: newPassword,
+        hasSavedCredentials: true,
       );
     }
   }

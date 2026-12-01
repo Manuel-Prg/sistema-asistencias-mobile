@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 
 import '../constants/app_colors.dart';
 import '../theme/app_theme.dart';
@@ -29,6 +30,7 @@ class GlassScaffold extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final themePrimary = Theme.of(context).colorScheme.primary;
     final isMaterial3 = ref.watch(
       glassSettingsProvider.select((s) => s.isMaterial3),
     );
@@ -67,6 +69,44 @@ class GlassScaffold extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  if (isDark) ...[
+                    // Destellos ambientales profundos (estáticos en RepaintBoundary)
+                    // para que los lentes Liquid Glass tengan luz cromática que refractar en modo oscuro
+                    Positioned(
+                      top: -70,
+                      right: -70,
+                      width: 300,
+                      height: 300,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              themePrimary.withValues(alpha: 0.16),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 90,
+                      left: -90,
+                      width: 300,
+                      height: 300,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              themePrimary.withValues(alpha: 0.11),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                   if (!isDark) ...[
                     Positioned(
                       top: -60,
@@ -127,8 +167,21 @@ class GlassScaffold extends ConsumerWidget {
             ),
           ),
 
-          // Contenido principal de la pantalla
-          Positioned.fill(child: body),
+          // Contenido principal de la pantalla.
+          // En modo Liquid Glass:
+          // 1) Desactivamos stretch-overscroll de Android (evita lentes negros en Impeller).
+          // 2) Envolvemos con LiquidGlassBatch para que todas las tarjetas compartan
+          //    UNA sola lectura del backdrop por frame (gran ahorro de GPU).
+          Positioned.fill(
+            child: isMaterial3
+                ? body
+                : ScrollConfiguration(
+                    behavior: const MaterialScrollBehavior().copyWith(
+                      overscroll: false,
+                    ),
+                    child: LiquidGlassBatch(child: body),
+                  ),
+          ),
         ],
       ),
     );

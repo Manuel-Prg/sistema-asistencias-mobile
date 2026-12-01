@@ -36,6 +36,31 @@ void main() {
       expect(info.isMandatory, isTrue);
       expect(info.releaseDate, isNotNull);
     });
+
+    test('isTrustedApkUrl solo acepta enlaces HTTPS .apk del host oficial', () {
+      expect(
+        UpdateService.isTrustedApkUrl(
+          'https://xijynpbqfdavdueycric.supabase.co/storage/v1/object/public/releases/app-release.apk',
+        ),
+        isTrue,
+      );
+      expect(
+        UpdateService.isTrustedApkUrl(
+          'http://xijynpbqfdavdueycric.supabase.co/storage/v1/object/public/releases/app-release.apk',
+        ),
+        isFalse,
+      );
+      expect(
+        UpdateService.isTrustedApkUrl('https://evil.example.com/app-release.apk'),
+        isFalse,
+      );
+      expect(
+        UpdateService.isTrustedApkUrl(
+          'https://xijynpbqfdavdueycric.supabase.co/storage/v1/object/public/releases/notes.txt',
+        ),
+        isFalse,
+      );
+    });
   });
 }
 
