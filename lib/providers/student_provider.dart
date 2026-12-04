@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/utils/date_utils.dart';
 import '../models/active_student.dart';
 import '../models/attendance_record.dart';
+import '../models/blue_lab_log.dart';
 import '../models/infraction_models.dart';
 import '../models/student.dart';
 import '../services/infraction_service.dart';
@@ -205,14 +206,36 @@ class StudentNotifier extends Notifier<StudentDashboardState> {
     return result;
   }
 
-  Future<CheckOutResult> checkOut({String? earlyDepartureReason}) async {
+  Future<CheckOutResult> checkOut({
+    String? earlyDepartureReason,
+    BlueLabLogSubmission? blueLabSubmission,
+  }) async {
     state = state.copyWith(isLoading: true, clearError: true);
+
+    final active = state.activeRecord;
+    final authState = ref.read(authProvider);
 
     final result = await SupabaseService.checkOut(
       earlyDepartureReason: earlyDepartureReason,
     );
 
     if (result.success) {
+      // Si el alumno estuvo en Sala 1 o Todas, guardar la bitácora del Laboratorio Azul
+      if (blueLabSubmission != null && active != null && authState.user != null) {
+        final studentName =
+            authState.profile?.fullName ??
+            authState.user?.email ??
+            'Guardián';
+        await SupabaseService.submitBlueLabLog(
+          studentId: authState.user!.id,
+          studentName: studentName,
+          shift: active.shift,
+          room: active.room,
+          submission: blueLabSubmission,
+          attendanceId: active.id,
+        );
+      }
+
       await loadData();
     } else {
       state = state.copyWith(

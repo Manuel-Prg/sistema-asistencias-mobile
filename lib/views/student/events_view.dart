@@ -6,9 +6,11 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/glass_scaffold.dart';
 import '../../core/widgets/glass_toast.dart';
 import '../../providers/student_provider.dart';
+import 'events/activity_calendar_view.dart';
 import 'events/event_check_in_card.dart';
 import 'events/event_history_card.dart';
 import 'events/events_banner_card.dart';
+import 'events/upcoming_events_banner_card.dart';
 
 class EventsView extends ConsumerStatefulWidget {
   const EventsView({super.key});
@@ -132,6 +134,15 @@ class _EventsViewState extends ConsumerState<EventsView> {
             ),
           ),
           const EventsBannerCard(),
+          const SizedBox(height: 12),
+          UpcomingEventsBannerCard(
+            onOpenCalendar: () async {
+              final chosenTitle = await ActivityCalendarView.open(context);
+              if (chosenTitle != null && chosenTitle.isNotEmpty && mounted) {
+                setState(() => _eventNameController.text = chosenTitle);
+              }
+            },
+          ),
           const SizedBox(height: 16),
           EventCheckInCard(
             eventNameController: _eventNameController,

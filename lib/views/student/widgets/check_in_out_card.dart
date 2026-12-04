@@ -7,7 +7,9 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/widgets/glass_surface.dart';
 import '../../../models/attendance_record.dart';
+import '../../../models/blue_lab_log.dart';
 import '../../../providers/glass_settings_provider.dart';
+import 'blue_lab_log_dialog.dart';
 import 'check_in/active_session_section.dart';
 import 'check_in/check_in_form_section.dart';
 import 'early_departure_dialog.dart';
@@ -16,7 +18,11 @@ class CheckInOutCard extends ConsumerStatefulWidget {
   final AttendanceRecord? activeRecord;
   final bool isLoading;
   final Function(String room, String shift) onCheckIn;
-  final Function(String? earlyDepartureReason) onCheckOut;
+  final void Function(
+    String? earlyDepartureReason, {
+    BlueLabLogSubmission? blueLabSubmission,
+  })
+  onCheckOut;
 
   const CheckInOutCard({
     super.key,
@@ -77,6 +83,26 @@ class _CheckInOutCardState extends ConsumerState<CheckInOutCard> {
     super.dispose();
   }
 
+  Future<void> _continueCheckOutWithOptionalLabLog(
+    String? earlyDepartureReason,
+  ) async {
+    final active = widget.activeRecord;
+    if (active != null && BlueLabLog.requiresLabLog(active.room)) {
+      final submission = await BlueLabLogDialog.show(
+        context,
+        room: active.room,
+        shift: active.shift,
+      );
+      if (submission == null || !mounted) return;
+      widget.onCheckOut(
+        earlyDepartureReason,
+        blueLabSubmission: submission,
+      );
+    } else {
+      widget.onCheckOut(earlyDepartureReason);
+    }
+  }
+
   void _handleCheckOut() {
     final now = DateTime.now().toUtc();
     final checkIn = widget.activeRecord?.checkIn.toUtc() ?? now;
@@ -89,11 +115,11 @@ class _CheckInOutCardState extends ConsumerState<CheckInOutCard> {
         context,
         hoursWorked: hoursWorked,
         onConfirm: (reason) {
-          widget.onCheckOut(reason);
+          _continueCheckOutWithOptionalLabLog(reason);
         },
       );
     } else {
-      widget.onCheckOut(null);
+      _continueCheckOutWithOptionalLabLog(null);
     }
   }
 

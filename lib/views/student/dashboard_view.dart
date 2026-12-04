@@ -195,10 +195,13 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                         .read(studentProvider.notifier)
                         .checkIn(room: room, shift: shift);
                   },
-                  onCheckOut: (earlyDepartureReason) {
+                  onCheckOut: (earlyDepartureReason, {blueLabSubmission}) {
                     ref
                         .read(studentProvider.notifier)
-                        .checkOut(earlyDepartureReason: earlyDepartureReason);
+                        .checkOut(
+                          earlyDepartureReason: earlyDepartureReason,
+                          blueLabSubmission: blueLabSubmission,
+                        );
                   },
                 ),
               ),

@@ -4,12 +4,16 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/active_student.dart';
 import '../models/attendance_record.dart';
+import '../models/blue_lab_log.dart';
 import '../models/profile.dart';
+import '../models/scheduled_event.dart';
 import '../models/student.dart';
 import '../models/student_schedule.dart';
 import 'supabase/supabase_attendance_service.dart';
+import 'supabase/supabase_blue_lab_service.dart';
 import 'supabase/supabase_profile_service.dart';
 import 'supabase/supabase_schedule_service.dart';
+import 'supabase/supabase_scheduled_events_service.dart';
 
 export 'supabase/supabase_attendance_service.dart'
     show CheckInResult, CheckOutResult;
@@ -170,4 +174,33 @@ class SupabaseService {
 
   static Future<List<ActiveStudent>> getActiveStudents() =>
       SupabaseAttendanceService.getActiveStudents();
+
+  // ─── Bitácora del Laboratorio Azul (Sala 1 / Todas) ─────────────────────────
+
+  static Future<bool> submitBlueLabLog({
+    required String studentId,
+    required String studentName,
+    required String shift,
+    required String room,
+    required BlueLabLogSubmission submission,
+    String? attendanceId,
+  }) => SupabaseBlueLabService.submitLog(
+    studentId: studentId,
+    studentName: studentName,
+    shift: shift,
+    room: room,
+    submission: submission,
+    attendanceId: attendanceId,
+  );
+
+  // ─── Calendario de Actividades (Eventos Agendados) ──────────────────────────
+
+  static Future<List<ScheduledEvent>> getScheduledEvents() =>
+      SupabaseScheduledEventsService.getScheduledEvents();
+
+  static RealtimeChannel subscribeToScheduledEvents(void Function() onChanged) =>
+      SupabaseScheduledEventsService.subscribeToChanges(onChanged);
+
+  static Future<void> unsubscribeChannel(RealtimeChannel channel) =>
+      SupabaseScheduledEventsService.unsubscribe(channel);
 }

@@ -7,12 +7,15 @@ import '../models/student_schedule.dart';
 class InfractionService {
   InfractionService._();
 
-  /// Comprueba si la hora actual tiene retardo (>15 minutos) según el horario configurado en "Tu horario"
+  /// Comprueba si la hora actual tiene retardo (>15 minutos) según el horario configurado en "Tu horario".
+  /// Si el alumno ya asistió a un evento hoy (`hasEventToday == true`), no se marca retardo
+  /// al reincorporarse después al museo.
   static LateCheckResult checkIfCheckInIsLate(
     DateTime checkIn,
-    List<StudentSchedule> schedules,
-  ) {
-    if (schedules.isEmpty) {
+    List<StudentSchedule> schedules, {
+    bool hasEventToday = false,
+  }) {
+    if (hasEventToday || schedules.isEmpty) {
       return LateCheckResult(isLate: false, lateMinutes: 0);
     }
 

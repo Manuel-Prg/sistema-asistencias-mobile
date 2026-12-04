@@ -5,6 +5,7 @@ import '../../core/utils/skippy_quotes.dart';
 import '../../models/active_student.dart';
 import '../../models/attendance_record.dart';
 import '../../models/infraction_models.dart';
+import '../../models/student_schedule.dart';
 import '../infraction_service.dart';
 import 'supabase_profile_service.dart';
 import 'supabase_schedule_service.dart';
@@ -83,6 +84,35 @@ class SupabaseAttendanceService {
         .toList();
   }
 
+  /// Verifica si el estudiante ya tiene al menos un registro de evento (`[EVENTO] ...`)
+  /// en el día local actual.
+  static Future<bool> hasEventAttendanceToday(
+    String userId,
+    DateTime localNow,
+  ) async {
+    try {
+      final startOfDay = DateTime(
+        localNow.year,
+        localNow.month,
+        localNow.day,
+      ).toUtc();
+      final endOfDay = startOfDay.add(const Duration(days: 1));
+
+      final response = await _client
+          .from('attendance_records')
+          .select('id')
+          .eq('student_id', userId)
+          .ilike('room', '[EVENTO]%')
+          .gte('check_in', startOfDay.toIso8601String())
+          .lt('check_in', endOfDay.toIso8601String())
+          .limit(1);
+
+      return (response as List<dynamic>).isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Realiza Check-In con validación de horas completadas, sesión abierta,
   /// cálculo de retardo contra "Tu Horario" y avisos satíricos de Skippy/Nuty.
   static Future<CheckInResult> checkIn({
@@ -130,14 +160,24 @@ class SupabaseAttendanceService {
       }
     }
 
-    // 3. Consultar horarios para calcular retardo
-    final schedules = await SupabaseScheduleService.getStudentSchedules(
-      user.id,
-    );
+    // 3. Consultar horarios y si ya tuvo un evento hoy para calcular retardo
     final now = DateTime.now();
-    final lateCheck = isEvent
-        ? LateCheckResult(isLate: false, lateMinutes: 0)
-        : InfractionService.checkIfCheckInIsLate(now, schedules);
+    late final LateCheckResult lateCheck;
+    if (isEvent) {
+      lateCheck = LateCheckResult(isLate: false, lateMinutes: 0);
+    } else {
+      final results = await Future.wait([
+        SupabaseScheduleService.getStudentSchedules(user.id),
+        hasEventAttendanceToday(user.id, now),
+      ]);
+      final schedules = results[0] as List<StudentSchedule>;
+      final hasEventToday = results[1] as bool;
+      lateCheck = InfractionService.checkIfCheckInIsLate(
+        now,
+        schedules,
+        hasEventToday: hasEventToday,
+      );
+    }
 
     final finalRoom = isEvent ? '[EVENTO] $room' : room;
 
