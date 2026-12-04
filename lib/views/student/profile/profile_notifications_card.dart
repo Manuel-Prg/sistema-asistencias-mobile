@@ -229,7 +229,230 @@ class ProfileNotificationsCard extends ConsumerWidget {
               ],
             ),
           ),
+          if (notificationState.isEnabled) ...[
+            const SizedBox(height: 12),
+            _MonthlyReportPauseSection(
+              isFilledMuted: notificationState.isReportFilledMutedThisMonth,
+              isUploadedMuted: notificationState.isReportUploadedMutedThisMonth,
+              isDark: isDark,
+              themePrimary: themePrimary,
+              onToggleFilled: (val) async {
+                HapticFeedback.selectionClick();
+                await ref
+                    .read(notificationProvider.notifier)
+                    .setReportFilledMutedThisMonth(val);
+              },
+              onToggleUploaded: (val) async {
+                HapticFeedback.selectionClick();
+                await ref
+                    .read(notificationProvider.notifier)
+                    .setReportUploadedMutedThisMonth(val);
+              },
+            ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+class _MonthlyReportPauseSection extends StatelessWidget {
+  final bool isFilledMuted;
+  final bool isUploadedMuted;
+  final bool isDark;
+  final Color themePrimary;
+  final ValueChanged<bool> onToggleFilled;
+  final ValueChanged<bool> onToggleUploaded;
+
+  static const List<String> _monthsEs = [
+    'enero',
+    'febrero',
+    'marzo',
+    'abril',
+    'mayo',
+    'junio',
+    'julio',
+    'agosto',
+    'septiembre',
+    'octubre',
+    'noviembre',
+    'diciembre',
+  ];
+
+  const _MonthlyReportPauseSection({
+    required this.isFilledMuted,
+    required this.isUploadedMuted,
+    required this.isDark,
+    required this.themePrimary,
+    required this.onToggleFilled,
+    required this.onToggleUploaded,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final currentMonthName = _monthsEs[DateTime.now().month - 1];
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isDark
+            ? Colors.white.withValues(alpha: 0.04)
+            : Colors.black.withValues(alpha: 0.03),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDark
+              ? Colors.white.withValues(alpha: 0.08)
+              : AppColors.stoneBorder.withValues(alpha: 0.5),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.task_alt_rounded,
+                size: 15,
+                color: themePrimary,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '¿Ya cumpliste tu reporte de $currentMonthName?',
+                  style: TextStyle(
+                    fontFamily: AppTheme.brandFont,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.mineralInk,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          Text(
+            'Pausa los avisos solo por este mes; se reactivarán automáticamente el próximo mes.',
+            style: TextStyle(
+              fontSize: 11,
+              height: 1.3,
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : AppColors.slateMuted,
+            ),
+          ),
+          const SizedBox(height: 10),
+          _PauseOptionTile(
+            title: 'Ya capturé mi reporte',
+            subtitle: isFilledMuted
+                ? 'Pausado en $currentMonthName · Se reactiva el próximo mes'
+                : 'Silenciar avisos de inicio de mes (días 1–5)',
+            isMuted: isFilledMuted,
+            isDark: isDark,
+            themePrimary: themePrimary,
+            onTap: () => onToggleFilled(!isFilledMuted),
+          ),
+          const SizedBox(height: 8),
+          _PauseOptionTile(
+            title: 'Ya subí mi reporte firmado',
+            subtitle: isUploadedMuted
+                ? 'Pausado en $currentMonthName · Se reactiva el próximo mes'
+                : 'Silenciar avisos de cierre de mes (últimos 3 días)',
+            isMuted: isUploadedMuted,
+            isDark: isDark,
+            themePrimary: themePrimary,
+            onTap: () => onToggleUploaded(!isUploadedMuted),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PauseOptionTile extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final bool isMuted;
+  final bool isDark;
+  final Color themePrimary;
+  final VoidCallback onTap;
+
+  const _PauseOptionTile({
+    required this.title,
+    required this.subtitle,
+    required this.isMuted,
+    required this.isDark,
+    required this.themePrimary,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final activeColor = AppColors.statusOnTime;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        decoration: BoxDecoration(
+          color: isMuted
+              ? activeColor.withValues(alpha: isDark ? 0.18 : 0.12)
+              : (isDark
+                    ? Colors.white.withValues(alpha: 0.04)
+                    : Colors.white.withValues(alpha: 0.85)),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isMuted
+                ? activeColor.withValues(alpha: 0.55)
+                : (isDark ? Colors.white12 : AppColors.stoneBorder),
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              isMuted
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              size: 20,
+              color: isMuted
+                  ? activeColor
+                  : (isDark ? Colors.white38 : AppColors.slateMuted),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: isMuted
+                          ? activeColor
+                          : (isDark
+                                ? AppColors.darkTextPrimary
+                                : AppColors.mineralInk),
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: isDark
+                          ? AppColors.darkTextSecondary
+                          : AppColors.slateMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

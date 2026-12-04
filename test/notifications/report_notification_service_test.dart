@@ -30,5 +30,16 @@ void main() {
         expect(r.title.contains('Nuty'), isTrue);
       }
     });
+
+    test('isMonthMuted pausa solo el mes indicado y reactiva automáticamente el siguiente', () {
+      final dec2026 = DateTime(2026, 12, 3);
+      final jan2027 = DateTime(2027, 1, 2);
+
+      final key = ReportNotificationService.monthKeyFor(dec2026);
+      expect(key, equals('2026-12'));
+      expect(ReportNotificationService.isMonthMuted(key, dec2026), isTrue);
+      expect(ReportNotificationService.isMonthMuted(key, jan2027), isFalse);
+      expect(ReportNotificationService.isMonthMuted(null, dec2026), isFalse);
+    });
   });
 }

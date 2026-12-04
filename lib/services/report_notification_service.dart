@@ -17,7 +17,57 @@ class ReportNotificationService {
       FlutterLocalNotificationsPlugin();
 
   static const String _notificationsPrefKey = 'app_push_notifications_enabled';
+  static const String _prefFilledMutedMonth = 'report_filled_muted_month';
+  static const String _prefUploadedMutedMonth = 'report_uploaded_muted_month';
   static bool _initialized = false;
+
+  static String monthKeyFor(DateTime date) =>
+      MonthlyReportScheduler.monthKeyFor(date);
+
+  static bool isMonthMuted(String? savedMonthKey, DateTime targetMonth) =>
+      MonthlyReportScheduler.isMonthMuted(savedMonthKey, targetMonth);
+
+  static Future<bool> isReportFilledMutedThisMonth() async {
+    final prefs = await SharedPreferences.getInstance();
+    return isMonthMuted(prefs.getString(_prefFilledMutedMonth), DateTime.now());
+  }
+
+  static Future<bool> isReportUploadedMutedThisMonth() async {
+    final prefs = await SharedPreferences.getInstance();
+    return isMonthMuted(
+      prefs.getString(_prefUploadedMutedMonth),
+      DateTime.now(),
+    );
+  }
+
+  /// Pausa o reactiva los recordatorios de captura de reporte (inicio de mes)
+  /// únicamente para el mes en curso. Al cambiar de mes se reactivan solos.
+  static Future<void> setReportFilledMutedThisMonth(bool muted) async {
+    await initialize();
+    final prefs = await SharedPreferences.getInstance();
+    if (muted) {
+      await prefs.setString(_prefFilledMutedMonth, monthKeyFor(DateTime.now()));
+    } else {
+      await prefs.remove(_prefFilledMutedMonth);
+    }
+    await scheduleMonthlyReportReminders();
+  }
+
+  /// Pausa o reactiva los recordatorios de subida de reporte firmado (fin de mes)
+  /// únicamente para el mes en curso. Al cambiar de mes se reactivan solos.
+  static Future<void> setReportUploadedMutedThisMonth(bool muted) async {
+    await initialize();
+    final prefs = await SharedPreferences.getInstance();
+    if (muted) {
+      await prefs.setString(
+        _prefUploadedMutedMonth,
+        monthKeyFor(DateTime.now()),
+      );
+    } else {
+      await prefs.remove(_prefUploadedMutedMonth);
+    }
+    await scheduleMonthlyReportReminders();
+  }
 
   /// Inicializa el motor de notificaciones y la zona horaria de Villahermosa, Tabasco (UTC-6).
   static Future<void> initialize() async {
@@ -58,10 +108,16 @@ class ReportNotificationService {
     }
   }
 
-  /// Programa las notificaciones de reporte para el mes actual y el siguiente.
+  /// Programa las notificaciones de reporte para el mes actual y el siguiente,
+  /// respetando las pausas temporales por mes (captura / subida ya cumplidas).
   static Future<void> scheduleMonthlyReportReminders() async {
     await initialize();
-    await MonthlyReportScheduler.scheduleMonthlyReportReminders(_plugin);
+    final prefs = await SharedPreferences.getInstance();
+    await MonthlyReportScheduler.scheduleMonthlyReportReminders(
+      _plugin,
+      filledMutedMonthKey: prefs.getString(_prefFilledMutedMonth),
+      uploadedMutedMonthKey: prefs.getString(_prefUploadedMutedMonth),
+    );
   }
 
   /// Dispara una notificación de prueba específica de Nuty en el dispositivo.

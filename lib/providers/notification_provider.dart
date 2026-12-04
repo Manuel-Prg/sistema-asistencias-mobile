@@ -9,22 +9,37 @@ class NotificationState {
   final bool isEnabled;
   final bool isDeviceGranted;
   final bool isChecking;
+  final bool? _isReportFilledMutedThisMonth;
+  final bool? _isReportUploadedMutedThisMonth;
 
   const NotificationState({
     this.isEnabled = false,
     this.isDeviceGranted = false,
     this.isChecking = false,
+    bool this._isReportFilledMutedThisMonth = false,
+    bool this._isReportUploadedMutedThisMonth = false,
   });
+
+  bool get isReportFilledMutedThisMonth =>
+      _isReportFilledMutedThisMonth ?? false;
+  bool get isReportUploadedMutedThisMonth =>
+      _isReportUploadedMutedThisMonth ?? false;
 
   NotificationState copyWith({
     bool? isEnabled,
     bool? isDeviceGranted,
     bool? isChecking,
+    bool? isReportFilledMutedThisMonth,
+    bool? isReportUploadedMutedThisMonth,
   }) {
     return NotificationState(
       isEnabled: isEnabled ?? this.isEnabled,
       isDeviceGranted: isDeviceGranted ?? this.isDeviceGranted,
       isChecking: isChecking ?? this.isChecking,
+      isReportFilledMutedThisMonth:
+          isReportFilledMutedThisMonth ?? this.isReportFilledMutedThisMonth,
+      isReportUploadedMutedThisMonth:
+          isReportUploadedMutedThisMonth ?? this.isReportUploadedMutedThisMonth,
     );
   }
 }
@@ -43,16 +58,34 @@ class NotificationNotifier extends Notifier<NotificationState> {
     final savedEnabled = prefs.getBool(_prefKey) ?? false;
     final deviceGranted = await NotificationService.areNotificationsEnabled();
     final effectiveEnabled = savedEnabled && deviceGranted;
+    final filledMuted =
+        await ReportNotificationService.isReportFilledMutedThisMonth();
+    final uploadedMuted =
+        await ReportNotificationService.isReportUploadedMutedThisMonth();
 
     state = NotificationState(
       isEnabled: effectiveEnabled,
       isDeviceGranted: deviceGranted,
       isChecking: false,
+      isReportFilledMutedThisMonth: filledMuted,
+      isReportUploadedMutedThisMonth: uploadedMuted,
     );
 
     if (effectiveEnabled) {
       await ReportNotificationService.scheduleMonthlyReportReminders();
     }
+  }
+
+  /// Pausa o reactiva los avisos de llenado de reporte (inicio de mes) solo para este mes.
+  Future<void> setReportFilledMutedThisMonth(bool muted) async {
+    await ReportNotificationService.setReportFilledMutedThisMonth(muted);
+    state = state.copyWith(isReportFilledMutedThisMonth: muted);
+  }
+
+  /// Pausa o reactiva los avisos de subida de reporte firmado (fin de mes) solo para este mes.
+  Future<void> setReportUploadedMutedThisMonth(bool muted) async {
+    await ReportNotificationService.setReportUploadedMutedThisMonth(muted);
+    state = state.copyWith(isReportUploadedMutedThisMonth: muted);
   }
 
   /// Cambia el estado de activación de notificaciones push

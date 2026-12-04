@@ -103,24 +103,23 @@ class _CheckInOutCardState extends ConsumerState<CheckInOutCard> {
     }
   }
 
-  void _handleCheckOut() {
+  Future<void> _handleCheckOut() async {
     final now = DateTime.now().toUtc();
     final checkIn = widget.activeRecord?.checkIn.toUtc() ?? now;
     final diff = now.difference(checkIn);
     final hoursWorked =
         (diff.isNegative ? 0 : diff.inMilliseconds) / (1000 * 60 * 60);
 
+    String? earlyReason;
     if (hoursWorked < AppConstants.minShiftHours) {
-      EarlyDepartureDialog.show(
+      earlyReason = await EarlyDepartureDialog.show(
         context,
         hoursWorked: hoursWorked,
-        onConfirm: (reason) {
-          _continueCheckOutWithOptionalLabLog(reason);
-        },
       );
-    } else {
-      _continueCheckOutWithOptionalLabLog(null);
+      if (earlyReason == null || !mounted) return;
     }
+
+    await _continueCheckOutWithOptionalLabLog(earlyReason);
   }
 
   @override

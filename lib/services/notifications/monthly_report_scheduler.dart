@@ -108,14 +108,40 @@ class MonthlyReportScheduler {
     return items;
   }
 
-  /// Programa todas las notificaciones futuras de reportes mensuales.
+  /// Clave normalizada de mes ("YYYY-MM") usada para pausar recordatorios solo ese mes.
+  static String monthKeyFor(DateTime date) {
+    final y = date.year.toString().padLeft(4, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    return '$y-$m';
+  }
+
+  /// Indica si un mes específico coincide con el mes silenciado guardado.
+  /// Al cambiar de mes, devuelve `false` automáticamente para reactivar alertas.
+  static bool isMonthMuted(String? savedMonthKey, DateTime targetMonth) {
+    if (savedMonthKey == null || savedMonthKey.trim().isEmpty) return false;
+    return savedMonthKey.trim() == monthKeyFor(targetMonth);
+  }
+
+  /// Programa todas las notificaciones futuras de reportes mensuales,
+  /// cancelando y omitiendo las del mes silenciado (si el alumno ya cumplió).
   static Future<void> scheduleMonthlyReportReminders(
-    FlutterLocalNotificationsPlugin plugin,
-  ) async {
+    FlutterLocalNotificationsPlugin plugin, {
+    String? filledMutedMonthKey,
+    String? uploadedMutedMonthKey,
+  }) async {
     final now = DateTime.now();
     final reminders = getUpcomingReminders();
 
     for (final item in reminders) {
+      final isMuted = item.isStartOfMonth
+          ? isMonthMuted(filledMutedMonthKey, item.scheduledDate)
+          : isMonthMuted(uploadedMutedMonthKey, item.scheduledDate);
+
+      if (isMuted) {
+        await plugin.cancel(id: item.id);
+        continue;
+      }
+
       if (item.scheduledDate.isAfter(now)) {
         await _scheduleNotification(
           plugin: plugin,

@@ -21,7 +21,7 @@ class EarlyDepartureDialog extends StatefulWidget {
     this.onConfirm,
   });
 
-  static Future<void> show(
+  static Future<String?> show(
     BuildContext context, {
     Duration? elapsedTime,
     double? hoursWorked,
@@ -32,7 +32,7 @@ class EarlyDepartureDialog extends StatefulWidget {
         hoursWorked ??
         (elapsedTime != null ? elapsedTime.inSeconds / 3600.0 : 0.0);
 
-    return showDialog(
+    return showDialog<String>(
       context: context,
       barrierDismissible: false,
       builder: (context) => EarlyDepartureDialog(
@@ -84,11 +84,14 @@ class _EarlyDepartureDialogState extends State<EarlyDepartureDialog> {
     try {
       if (widget.onConfirmAsync != null) {
         await widget.onConfirmAsync!(finalReason);
-      } else if (widget.onConfirm != null) {
-        widget.onConfirm!(finalReason);
-      }
-      if (mounted) {
-        Navigator.of(context).pop();
+        if (mounted) {
+          Navigator.of(context).pop(finalReason);
+        }
+      } else {
+        if (mounted) {
+          Navigator.of(context).pop(finalReason);
+        }
+        widget.onConfirm?.call(finalReason);
       }
     } finally {
       if (mounted) {
