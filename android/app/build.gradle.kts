@@ -140,8 +140,8 @@ fun clearDosReadOnly(dir: File) {
     }
 }
 
-// Limpiar atributo DOS ReadOnly de Windows en todo build/intermediates antes de compilar,
-// empaquetar o fusionar librerías nativas/assets.
+// Limpiar atributo DOS ReadOnly de Windows en build/intermediates y build/outputs
+// antes de compilar, empaquetar o fusionar librerías nativas/assets.
 tasks.matching {
     it.name == "preBuild" ||
         it.name.contains("NativeLibs") ||
@@ -154,8 +154,14 @@ tasks.matching {
             val nativeLibsDir = File(buildDir, "intermediates/merged_native_libs")
             clearDosReadOnly(nativeLibsDir)
             nativeLibsDir.deleteRecursively()
+        } else if (name.startsWith("package")) {
+            clearDosReadOnly(File(buildDir, "intermediates"))
+            val outputsDir = File(buildDir, "outputs/apk")
+            clearDosReadOnly(outputsDir)
+            outputsDir.deleteRecursively()
         } else {
             clearDosReadOnly(File(buildDir, "intermediates"))
+            clearDosReadOnly(File(buildDir, "outputs"))
         }
     }
 }

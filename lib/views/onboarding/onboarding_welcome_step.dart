@@ -18,8 +18,12 @@ class OnboardingWelcomeStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final titleColor = isDark ? AppColors.darkTextPrimary : AppColors.mineralInk;
-    final subColor = isDark ? AppColors.darkTextSecondary : AppColors.slateMuted;
+    final titleColor = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.mineralInk;
+    final subColor = isDark
+        ? AppColors.darkTextSecondary
+        : AppColors.slateMuted;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
@@ -63,7 +67,7 @@ class OnboardingWelcomeStep extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
-              'NOVEDADES · v1.0.9',
+              'NOVEDADES · v1.0.11',
               style: TextStyle(
                 fontFamily: AppTheme.brandFont,
                 fontSize: 11,
@@ -101,8 +105,7 @@ class OnboardingWelcomeStep extends StatelessWidget {
           _HighlightRow(
             icon: Icons.science_rounded,
             title: 'Bitácora del Laboratorio Azul',
-            subtitle:
-                'Formulario rápido al registrar salida si estuviste en Sala 1 o Todas.',
+            subtitle: 'Formulario rápido al registrar salida si estuviste en Sala 1 o Todas.',
             accent: activeAccent,
             isDark: isDark,
           ),
@@ -110,8 +113,7 @@ class OnboardingWelcomeStep extends StatelessWidget {
           _HighlightRow(
             icon: Icons.event_note_rounded,
             title: 'Calendario de Actividades en vivo',
-            subtitle:
-                'Ve los próximos eventos publicados por supervisores en tiempo real.',
+            subtitle: 'Ve los próximos eventos publicados por supervisores en tiempo real.',
             accent: activeAccent,
             isDark: isDark,
           ),
@@ -119,8 +121,7 @@ class OnboardingWelcomeStep extends StatelessWidget {
           _HighlightRow(
             icon: Icons.notifications_active_rounded,
             title: 'Alertas inteligentes y pausa mensual',
-            subtitle:
-                'Avisos de tolerancia (+15 min), sin retardo tras eventos y pausa al subir tu reporte.',
+            subtitle: 'Avisos de tolerancia (+15 min), sin retardo tras eventos y pausa al subir tu reporte.',
             accent: activeAccent,
             isDark: isDark,
           ),
@@ -128,8 +129,7 @@ class OnboardingWelcomeStep extends StatelessWidget {
           _HighlightRow(
             icon: Icons.auto_awesome_rounded,
             title: 'Más fluida y personalizable',
-            subtitle:
-                'Dock flotante Material 3, Liquid Glass óptico y 6 barras de progreso animadas.',
+            subtitle: 'Dock flotante Material 3, Liquid Glass óptico y 6 barras de progreso animadas.',
             accent: activeAccent,
             isDark: isDark,
           ),
