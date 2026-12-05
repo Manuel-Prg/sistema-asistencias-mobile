@@ -247,7 +247,7 @@ class _OnboardingPermissionsStepState
             icon: Icons.notifications_active_rounded,
             title: 'Alertas de Entrada y Reportes',
             description:
-                'Te avisaremos si llegas tarde según tu horario, y recordatorios para entrega de reportes.',
+                'Te avisamos si llevas +15 min de retraso y cuándo entregar reportes (puedes pausarlos al subirlos).',
             granted: notificationState.isEnabled,
             loading: _loadingStatus ||
                 notificationState.isChecking ||

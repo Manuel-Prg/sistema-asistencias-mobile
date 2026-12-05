@@ -6,9 +6,11 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/glass_surface.dart';
 import '../../providers/color_theme_provider.dart';
 import '../../providers/glass_settings_provider.dart';
+import '../../providers/progress_bar_style_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../student/profile/theme/color_palette_section.dart';
 import '../student/profile/theme/font_family_section.dart';
+import '../student/profile/theme/progress_bar_style_section.dart';
 import '../student/profile/theme/theme_mode_section.dart';
 
 /// Diapositiva 3 (Interactiva): personalización en vivo de colores, tema y tipografía.
@@ -27,6 +29,7 @@ class OnboardingPersonalizationStep extends ConsumerWidget {
     final selectedPalette = ref.watch(colorThemeProvider);
     final currentThemeMode = ref.watch(themeModeProvider);
     final glassSettings = ref.watch(glassSettingsProvider);
+    final selectedBarStyle = ref.watch(progressBarStyleProvider);
 
     final titleColor = isDark ? AppColors.darkTextPrimary : AppColors.mineralInk;
     final subColor = isDark ? AppColors.darkTextSecondary : AppColors.slateMuted;
@@ -95,6 +98,17 @@ class OnboardingPersonalizationStep extends ConsumerWidget {
                   onUseSystemFontChanged: (useSystem) => ref
                       .read(glassSettingsProvider.notifier)
                       .setUseSystemFont(useSystem),
+                ),
+                const SizedBox(height: 16),
+                const Divider(height: 1),
+                const SizedBox(height: 14),
+                ProgressBarStyleSection(
+                  selectedBarStyle: selectedBarStyle,
+                  activeAccent: activeAccent,
+                  isDark: isDark,
+                  onStyleSelected: (style) => ref
+                      .read(progressBarStyleProvider.notifier)
+                      .setStyle(style),
                 ),
               ],
             ),

@@ -80,36 +80,36 @@ class OnboardingUsageStep extends StatelessWidget {
           const SizedBox(height: 18),
           _UsageGuideTile(
             icon: Icons.login_rounded,
-            title: '1. Inicio · Registro de Asistencia',
+            title: '1. Inicio · Asistencia y Laboratorio Azul',
             description:
-                'Elige tu sala y turno para marcar entrada. Al terminar, marca tu salida y revisa tu avance de horas.',
+                'Elige tu sala y turno para entrar. Si registras Sala 1 o Todas, al salir aparecerá el formulario rápido de la bitácora del Laboratorio Azul.',
             accent: activeAccent,
             isDark: isDark,
           ),
           const SizedBox(height: 10),
           _UsageGuideTile(
             icon: Icons.calendar_month_rounded,
-            title: '2. Horario · Días y Turnos',
+            title: '2. Horario · Tolerancia y Sin Falsos Retardos',
             description:
-                'Activa los días que asistes y guarda tu horario para evitar falsos retardos y recibir recordatorios.',
+                'Activa tus días de asistencia para recibir avisos de +15 min. Si ya estuviste en un evento ese día, no se marcará retardo al volver al museo.',
             accent: activeAccent,
             isDark: isDark,
           ),
           const SizedBox(height: 10),
           _UsageGuideTile(
             icon: Icons.stars_rounded,
-            title: '3. Eventos · Horas Dobles (2x)',
+            title: '3. Eventos · Calendario y Horas Dobles (2x)',
             description:
-                'Registra tu participación en eventos especiales y talleres para acumular el doble de horas.',
+                'Consulta el Calendario de Actividades sincronizado en vivo con supervisores y acredita horas dobles en talleres y eventos.',
             accent: activeAccent,
             isDark: isDark,
           ),
           const SizedBox(height: 10),
           _UsageGuideTile(
-            icon: Icons.menu_book_rounded,
-            title: '4. Recursos y Perfil',
+            icon: Icons.tune_rounded,
+            title: '4. Recursos, Reportes y Perfil',
             description:
-                'Consulta el calendario escolar en PDF, llena tu bitácora y ajusta tu huella o tema desde Perfil ⚙️.',
+                'Consulta el calendario escolar PDF, pausa recordatorios del mes cuando ya subiste tu reporte y ajusta huella o diseño en Perfil ⚙️.',
             accent: activeAccent,
             isDark: isDark,
           ),

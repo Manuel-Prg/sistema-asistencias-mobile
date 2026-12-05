@@ -63,7 +63,7 @@ class OnboardingWelcomeStep extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
-              'NOVEDADES · v1.0.8',
+              'NOVEDADES · v1.0.9',
               style: TextStyle(
                 fontFamily: AppTheme.brandFont,
                 fontSize: 11,
@@ -97,27 +97,39 @@ class OnboardingWelcomeStep extends StatelessWidget {
               color: subColor,
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           _HighlightRow(
-            icon: Icons.bolt_rounded,
-            title: 'Hasta 3× más fluida',
-            subtitle: 'Optimizaciones de GPU y nuevo modo Material 3 ligero.',
+            icon: Icons.science_rounded,
+            title: 'Bitácora del Laboratorio Azul',
+            subtitle:
+                'Formulario rápido al registrar salida si estuviste en Sala 1 o Todas.',
             accent: activeAccent,
             isDark: isDark,
           ),
           const SizedBox(height: 10),
           _HighlightRow(
-            icon: Icons.palette_rounded,
-            title: 'Personalización total',
-            subtitle: 'Cambia de estilo visual, colores, modo oscuro y fuente.',
+            icon: Icons.event_note_rounded,
+            title: 'Calendario de Actividades en vivo',
+            subtitle:
+                'Ve los próximos eventos publicados por supervisores en tiempo real.',
             accent: activeAccent,
             isDark: isDark,
           ),
           const SizedBox(height: 10),
           _HighlightRow(
-            icon: Icons.verified_user_rounded,
-            title: 'Todo tu servicio en orden',
-            subtitle: 'Asistencias, horarios, eventos dobles y calendarios PDF.',
+            icon: Icons.notifications_active_rounded,
+            title: 'Alertas inteligentes y pausa mensual',
+            subtitle:
+                'Avisos de tolerancia (+15 min), sin retardo tras eventos y pausa al subir tu reporte.',
+            accent: activeAccent,
+            isDark: isDark,
+          ),
+          const SizedBox(height: 10),
+          _HighlightRow(
+            icon: Icons.auto_awesome_rounded,
+            title: 'Más fluida y personalizable',
+            subtitle:
+                'Dock flotante Material 3, Liquid Glass óptico y 6 barras de progreso animadas.',
             accent: activeAccent,
             isDark: isDark,
           ),

@@ -7,7 +7,7 @@ class OnboardingService {
   OnboardingService._();
 
   static const String _seenVersionKey = 'onboarding_seen_version';
-  static const String currentOnboardingVersion = '1.0.8';
+  static const String currentOnboardingVersion = '1.0.9';
 
   static Future<bool> shouldShowOnboarding() async {
     final prefs = await SharedPreferences.getInstance();
