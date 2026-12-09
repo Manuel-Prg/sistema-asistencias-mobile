@@ -9,6 +9,7 @@ import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/progress_bar_style.dart';
 import '../../../models/student.dart';
 import '../../../providers/color_theme_provider.dart';
+import '../../../providers/glass_settings_provider.dart';
 import 'freedom_dialog.dart';
 
 class ProgressCard extends ConsumerWidget {
@@ -161,15 +162,26 @@ class ProgressCard extends ConsumerWidget {
                     height: 12,
                   );
 
-                  if (barStyle == ProgressBarStyle.defaultStyle) {
-                    return bar
-                        .animate(onPlay: (c) => c.repeat())
-                        .shimmer(
-                          delay: 1400.ms,
-                          duration: 2200.ms,
-                          color: Colors.white.withValues(alpha: 0.28),
-                          curve: Curves.easeInOutCubic,
-                        );
+                  final reduceAnimations =
+                      ref.watch(
+                        glassSettingsProvider.select(
+                          (s) => s.reduceDecorativeAnimations,
+                        ),
+                      ) ||
+                      MediaQuery.disableAnimationsOf(context);
+
+                  if (barStyle == ProgressBarStyle.defaultStyle &&
+                      !reduceAnimations) {
+                    return RepaintBoundary(
+                      child: bar
+                          .animate(onPlay: (c) => c.repeat())
+                          .shimmer(
+                            delay: 1400.ms,
+                            duration: 2200.ms,
+                            color: Colors.white.withValues(alpha: 0.28),
+                            curve: Curves.easeInOutCubic,
+                          ),
+                    );
                   }
                   return bar;
                 },

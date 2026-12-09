@@ -1,34 +1,47 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_colors.dart';
+import '../../../../providers/glass_settings_provider.dart';
 
-class LiveSessionTimer extends StatelessWidget {
+class LiveSessionTimer extends ConsumerWidget {
   final ValueNotifier<Duration> elapsedNotifier;
 
   const LiveSessionTimer({super.key, required this.elapsedNotifier});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final themePrimary = Theme.of(context).colorScheme.primary;
+    final reduceAnimations =
+        ref.watch(
+          glassSettingsProvider.select((s) => s.reduceDecorativeAnimations),
+        ) ||
+        MediaQuery.disableAnimationsOf(context);
+
+    final timerIcon = Icon(
+      Icons.timer_outlined,
+      color: isDark ? Colors.white : themePrimary,
+      size: 20,
+    );
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         RepaintBoundary(
-          child: Icon(
-            Icons.timer_outlined,
-            color: isDark ? Colors.white : themePrimary,
-            size: 20,
-          )
-              .animate(onPlay: (controller) => controller.repeat(reverse: true))
-              .scale(
-                begin: const Offset(0.92, 0.92),
-                end: const Offset(1.18, 1.18),
-                duration: 1000.ms,
-                curve: Curves.easeInOut,
-              ),
+          child: reduceAnimations
+              ? timerIcon
+              : timerIcon
+                    .animate(
+                      onPlay: (controller) => controller.repeat(reverse: true),
+                    )
+                    .scale(
+                      begin: const Offset(0.92, 0.92),
+                      end: const Offset(1.18, 1.18),
+                      duration: 1000.ms,
+                      curve: Curves.easeInOut,
+                    ),
         ),
         const SizedBox(width: 8),
         Flexible(

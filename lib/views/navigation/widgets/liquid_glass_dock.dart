@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/liquid_glass_presets.dart';
+import '../../../providers/glass_settings_provider.dart';
 import 'nav_tab_item.dart';
 
 /// Barra inferior flotante estilo Liquid Glass (`liquid_glass_easy: ^5.2.0`)
 /// con luz especular real, refracción óptica, física táctil `LiquidGlassFlex`
 /// y animación de división en dos islas al hacer scroll.
-class LiquidGlassDock extends StatelessWidget {
+class LiquidGlassDock extends ConsumerWidget {
   final List<NavTabItem> tabs;
   final int currentIndex;
   final Animation<double> splitAnimation;
@@ -27,9 +29,18 @@ class LiquidGlassDock extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final activeColor = Theme.of(context).colorScheme.primary;
+    final useLiteGlass = ref.watch(
+      glassSettingsProvider.select((s) => s.isLowEndDevice || !s.enableBlur),
+    );
+
+    // Preconstruir los 3 subárboles fuera de AnimatedBuilder para no recrear
+    // lentes LiquidGlassLens en cada frame del scroll.
+    final fullDock = _buildFullDock(isDark, useLiteGlass);
+    final activeTabPod = _buildActiveTabPod(activeColor, isDark, useLiteGlass);
+    final searchPod = _buildSearchPod(isDark, useLiteGlass);
 
     return SafeArea(
       top: false,
@@ -39,7 +50,7 @@ class LiquidGlassDock extends StatelessWidget {
           height: 62,
           child: AnimatedBuilder(
             animation: splitAnimation,
-            builder: (context, child) {
+            builder: (context, _) {
               final t = splitAnimation.value;
 
               return Stack(
@@ -53,7 +64,7 @@ class LiquidGlassDock extends StatelessWidget {
                         scale: 1.0 - t * 0.10,
                         child: IgnorePointer(
                           ignoring: t > 0.4,
-                          child: _buildFullDock(isDark),
+                          child: fullDock,
                         ),
                       ),
                     ),
@@ -69,14 +80,14 @@ class LiquidGlassDock extends StatelessWidget {
                               offset: Offset((1.0 - t) * 44, 0),
                               child: Transform.scale(
                                 scale: 0.65 + t * 0.35,
-                                child: _buildActiveTabPod(activeColor, isDark),
+                                child: activeTabPod,
                               ),
                             ),
                             Transform.translate(
                               offset: Offset(-(1.0 - t) * 44, 0),
                               child: Transform.scale(
                                 scale: 0.65 + t * 0.35,
-                                child: _buildSearchPod(isDark),
+                                child: searchPod,
                               ),
                             ),
                           ],
@@ -92,7 +103,7 @@ class LiquidGlassDock extends StatelessWidget {
     );
   }
 
-  Widget _buildFullDock(bool isDark) {
+  Widget _buildFullDock(bool isDark, bool liteGlass) {
     return RepaintBoundary(
       child: SizedBox(
         height: 62,
@@ -101,6 +112,7 @@ class LiquidGlassDock extends StatelessWidget {
             isDark: isDark,
             cornerRadius: 31,
             refractionWidth: 26,
+            liteGlass: liteGlass,
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
@@ -123,7 +135,7 @@ class LiquidGlassDock extends StatelessWidget {
     );
   }
 
-  Widget _buildActiveTabPod(Color activeColor, bool isDark) {
+  Widget _buildActiveTabPod(Color activeColor, bool isDark, bool liteGlass) {
     final currentTab = tabs[currentIndex];
 
     return RepaintBoundary(
@@ -142,6 +154,7 @@ class LiquidGlassDock extends StatelessWidget {
               isDark: isDark,
               cornerRadius: 28,
               refractionWidth: 20,
+              liteGlass: liteGlass,
             ),
             child: Container(
               decoration: BoxDecoration(
@@ -162,7 +175,7 @@ class LiquidGlassDock extends StatelessWidget {
     );
   }
 
-  Widget _buildSearchPod(bool isDark) {
+  Widget _buildSearchPod(bool isDark, bool liteGlass) {
     final isRecursos = currentIndex == 3;
 
     return RepaintBoundary(
@@ -185,6 +198,7 @@ class LiquidGlassDock extends StatelessWidget {
               isDark: isDark,
               cornerRadius: 28,
               refractionWidth: 20,
+              liteGlass: liteGlass,
             ),
             child: Center(
               child: Icon(

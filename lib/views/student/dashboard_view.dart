@@ -76,12 +76,13 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
 
   @override
   Widget build(BuildContext context) {
-    final authState = ref.watch(authProvider);
+    final fullName = ref.watch(authProvider.select((a) => a.profile?.fullName));
     final studentState = ref.watch(studentProvider);
-    final notificationState = ref.watch(notificationProvider);
+    final shouldPromptNotifications = ref.watch(
+      notificationProvider.select((n) => !n.isChecking && !n.isEnabled),
+    );
 
-    final firstName =
-        authState.profile?.fullName.split(' ').first ?? 'Estudiante';
+    final firstName = fullName?.split(' ').first ?? 'Estudiante';
 
     if (studentState.isLoading && !studentState.isRefreshing) {
       return const Scaffold(
@@ -176,9 +177,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                     ],
                   ),
                 ),
-              if (!notificationState.isChecking &&
-                  !notificationState.isEnabled &&
-                  _showNotificationBanner)
+              if (shouldPromptNotifications && _showNotificationBanner)
                 NotificationBanner(
                   onActivate: () => ref
                       .read(notificationProvider.notifier)

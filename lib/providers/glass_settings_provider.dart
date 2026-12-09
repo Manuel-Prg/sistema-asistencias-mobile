@@ -38,6 +38,9 @@ class GlassSettings {
   /// Memoria RAM total reportada por el sistema en MB (0 si no aplica)
   final int? _totalRamMb;
 
+  /// Nivel de rendimiento detectado del dispositivo (nullable para Hot Reload)
+  final DevicePerformanceTier? _performanceTier;
+
   const GlassSettings({
     this.visualStyle = AppVisualStyle.liquidGlass,
     this.useSystemFont = false,
@@ -47,11 +50,17 @@ class GlassSettings {
     bool this._enableBlur = true,
     bool this._isLowEndDevice = false,
     int this._totalRamMb = 0,
+    DevicePerformanceTier this._performanceTier = DevicePerformanceTier.high,
   });
 
   bool get enableBlur => _enableBlur ?? true;
   bool get isLowEndDevice => _isLowEndDevice ?? false;
   int get totalRamMb => _totalRamMb ?? 0;
+  DevicePerformanceTier get performanceTier =>
+      _performanceTier ??
+      (isLowEndDevice ? DevicePerformanceTier.low : DevicePerformanceTier.high);
+  bool get reduceDecorativeAnimations =>
+      performanceTier == DevicePerformanceTier.low;
   bool get isMaterial3 => visualStyle == AppVisualStyle.material3;
   bool get isLiquidGlass => visualStyle == AppVisualStyle.liquidGlass;
 
@@ -71,6 +80,7 @@ class GlassSettings {
     bool? enableBlur,
     bool? isLowEndDevice,
     int? totalRamMb,
+    DevicePerformanceTier? performanceTier,
   }) {
     return GlassSettings(
       visualStyle: visualStyle ?? this.visualStyle,
@@ -81,6 +91,7 @@ class GlassSettings {
       enableBlur: enableBlur ?? this.enableBlur,
       isLowEndDevice: isLowEndDevice ?? this.isLowEndDevice,
       totalRamMb: totalRamMb ?? this.totalRamMb,
+      performanceTier: performanceTier ?? this.performanceTier,
     );
   }
 
@@ -115,11 +126,11 @@ class GlassSettingsNotifier extends Notifier<GlassSettings> {
     final prefs = results[0] as SharedPreferences;
     final perf = results[1] as DevicePerformanceInfo;
 
-    // En equipos con prestaciones limitadas, reducir aún más el límite de caché de imágenes
-    if (perf.isLowEndDevice) {
-      PaintingBinding.instance.imageCache.maximumSizeBytes = 24 << 20; // 24 MB
-      PaintingBinding.instance.imageCache.maximumSize = 50;
-    }
+    // Ajustar dinámicamente el caché de imágenes según el nivel de hardware del dispositivo
+    PaintingBinding.instance.imageCache.maximumSizeBytes =
+        perf.recommendedImageCacheBytes;
+    PaintingBinding.instance.imageCache.maximumSize =
+        perf.recommendedImageCacheCount;
 
     final savedStyle = prefs.getString(_visualStyleKey);
     final savedUseSystemFont = prefs.getBool(_useSystemFontKey);
@@ -127,10 +138,11 @@ class GlassSettingsNotifier extends Notifier<GlassSettings> {
     final savedShowBorders = prefs.getBool(_showBordersKey);
     final savedEnableBlur = prefs.getBool(_enableBlurKey);
     final savedBlurSigma = prefs.getDouble(_blurSigmaKey);
-    // Optimización de rendimiento: Si el valor guardado es muy alto (ej. 16.0 de versiones previas),
-    // normalizar a 7.0 para garantizar 60-120 FPS en todos los dispositivos.
-    final effectiveBlur = (savedBlurSigma == null || savedBlurSigma > 8.0)
-        ? 7.0
+    // Optimización de rendimiento: ajustar el blur máximo al nivel de hardware detectado.
+    final maxAllowedBlur = perf.recommendedMaxBlurSigma;
+    final effectiveBlur =
+        (savedBlurSigma == null || savedBlurSigma > maxAllowedBlur)
+        ? maxAllowedBlur
         : savedBlurSigma;
 
     // Si el usuario aún no eligió estilo manualmente y el equipo es limitado,
@@ -155,6 +167,7 @@ class GlassSettingsNotifier extends Notifier<GlassSettings> {
       blurSigma: effectiveBlur,
       isLowEndDevice: perf.isLowEndDevice,
       totalRamMb: perf.totalRamMb,
+      performanceTier: perf.tier,
     );
   }
 

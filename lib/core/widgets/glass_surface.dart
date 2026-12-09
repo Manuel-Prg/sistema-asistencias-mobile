@@ -113,7 +113,7 @@ class GlassSurface extends ConsumerWidget {
             blurSigma: settings.blurSigma,
             showBorders: settings.showBorders,
             isCircle: shape == BoxShape.circle,
-            liteGlass: false,
+            liteGlass: settings.isLowEndDevice,
           ),
           child: innerContent,
         ),

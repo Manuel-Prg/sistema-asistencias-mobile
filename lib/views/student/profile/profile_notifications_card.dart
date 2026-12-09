@@ -87,7 +87,8 @@ class ProfileNotificationsCard extends ConsumerWidget {
               ),
             ],
           ),
-          if (notificationState.isEnabled && !notificationState.isDeviceGranted) ...[
+          if (notificationState.isEnabled &&
+              !notificationState.isDeviceGranted) ...[
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -329,11 +330,7 @@ class _MonthlyReportPauseSection extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.task_alt_rounded,
-                size: 15,
-                color: themePrimary,
-              ),
+              Icon(Icons.task_alt_rounded, size: 15, color: themePrimary),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(

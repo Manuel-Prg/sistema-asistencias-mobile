@@ -18,12 +18,12 @@ class LiquidGlassPresets {
       shape: LiquidGlassShape.continuousRoundedRectangle(
         cornerRadius: cornerRadius,
       ),
-      refractionIndex: 1.18,
-      refractionWidth: refractionWidth,
-      magnification: 1.04,
-      dispersion: 2.2,
-      saturation: isDark ? 1.22 : 1.15,
-      blur: isDark ? 5.0 : 4.2,
+      refractionIndex: liteGlass ? 1.0 : 1.18,
+      refractionWidth: liteGlass ? 0.0 : refractionWidth,
+      magnification: liteGlass ? 1.0 : 1.04,
+      dispersion: liteGlass ? 0.0 : 2.2,
+      saturation: liteGlass ? 1.0 : (isDark ? 1.22 : 1.15),
+      blur: liteGlass ? 0.0 : (isDark ? 5.0 : 4.2),
       color: isDark
           ? const Color(0x36101218)
           : const Color(0x38FFFFFF),

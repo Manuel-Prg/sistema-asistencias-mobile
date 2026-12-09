@@ -61,4 +61,61 @@ void main() {
       );
     });
   });
+
+  group('DevicePerformanceService.classifyTier', () {
+    test('clasifica gama baja (low) y aplica límites estrictos', () {
+      final tier = DevicePerformanceService.classifyTier(
+        totalRamMb: 4096,
+        isLowRamDevice: false,
+        cpuCores: 8,
+        sdkInt: 33,
+      );
+      expect(tier, DevicePerformanceTier.low);
+
+      const info = DevicePerformanceInfo(
+        totalRamMb: 4096,
+        isLowRamDevice: false,
+        cpuCores: 8,
+        sdkInt: 33,
+        isLowEndDevice: true,
+        tier: DevicePerformanceTier.low,
+      );
+      expect(info.shouldReduceAnimations, isTrue);
+      expect(info.recommendedImageCacheBytes, 24 << 20);
+      expect(info.recommendedMaxBlurSigma, 4.5);
+    });
+
+    test('clasifica gama media (medium) para equipos de 6 GB RAM o Android 11-12', () {
+      expect(
+        DevicePerformanceService.classifyTier(
+          totalRamMb: 6144,
+          isLowRamDevice: false,
+          cpuCores: 8,
+          sdkInt: 34,
+        ),
+        DevicePerformanceTier.medium,
+      );
+      expect(
+        DevicePerformanceService.classifyTier(
+          totalRamMb: 8192,
+          isLowRamDevice: false,
+          cpuCores: 8,
+          sdkInt: 31,
+        ),
+        DevicePerformanceTier.medium,
+      );
+    });
+
+    test('clasifica gama alta (high) para equipos de 8+ GB RAM, 8 núcleos y Android 13+', () {
+      expect(
+        DevicePerformanceService.classifyTier(
+          totalRamMb: 8192,
+          isLowRamDevice: false,
+          cpuCores: 8,
+          sdkInt: 34,
+        ),
+        DevicePerformanceTier.high,
+      );
+    });
+  });
 }

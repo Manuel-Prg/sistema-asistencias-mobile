@@ -286,8 +286,12 @@ class GlassAppBar extends ConsumerWidget implements PreferredSizeWidget {
           const SizedBox(width: 4),
         ];
 
-    final glassSettings = ref.watch(glassSettingsProvider);
-    final useFlatBar = glassSettings.isMaterial3 || !glassSettings.enableBlur;
+    final (isMaterial3, enableBlur, blurSigma) = ref.watch(
+      glassSettingsProvider.select(
+        (s) => (s.isMaterial3, s.enableBlur, s.blurSigma),
+      ),
+    );
+    final useFlatBar = isMaterial3 || !enableBlur;
 
     final barContainer = Container(
       decoration: BoxDecoration(
@@ -326,8 +330,8 @@ class GlassAppBar extends ConsumerWidget implements PreferredSizeWidget {
       child: ClipRect(
         child: BackdropFilter(
           filter: ImageFilter.blur(
-            sigmaX: glassSettings.blurSigma,
-            sigmaY: glassSettings.blurSigma,
+            sigmaX: blurSigma,
+            sigmaY: blurSigma,
           ),
           child: barContainer,
         ),
