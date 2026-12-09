@@ -40,6 +40,35 @@ class StudentDashboardState {
 
   bool get hasActiveSession => activeRecord != null;
 
+  /// Sala sincronizada para mostrar en el perfil del estudiante:
+  /// 1. Si hay una sesión activa que no es evento, muestra esa sala.
+  /// 2. Si no hay sesión activa, toma la sala del registro de entrada más reciente
+  ///    (excluyendo eventos y ajustes manuales).
+  /// 3. Si aún no tiene entradas registradas, usa `student.assignedRoom` o 'Por asignar'.
+  String get currentDisplayRoom {
+    if (activeRecord != null &&
+        !activeRecord!.isEvent &&
+        activeRecord!.room.trim().isNotEmpty) {
+      return activeRecord!.room.trim();
+    }
+
+    final records = allRecords.isNotEmpty ? allRecords : history;
+    for (final record in records) {
+      final room = record.room.trim();
+      if (!record.isEvent &&
+          room.isNotEmpty &&
+          room.toLowerCase() != 'ajuste manual') {
+        return room;
+      }
+    }
+
+    final fallback = student?.assignedRoom.trim();
+    if (fallback != null && fallback.isNotEmpty) {
+      return fallback;
+    }
+    return 'Por asignar';
+  }
+
   StudentDashboardState copyWith({
     bool? isLoading,
     bool? isRefreshing,
@@ -229,7 +258,9 @@ class StudentNotifier extends Notifier<StudentDashboardState> {
         await SupabaseService.submitBlueLabLog(
           studentId: authState.user!.id,
           studentName: studentName,
-          shift: active.shift,
+          shift: blueLabSubmission.shift.isNotEmpty
+              ? blueLabSubmission.shift
+              : 'no_especificado',
           room: active.room,
           submission: blueLabSubmission,
           attendanceId: active.id,

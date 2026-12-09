@@ -11,12 +11,10 @@ import '../../../models/blue_lab_log.dart';
 /// `Sala 1` o `Todas`.
 class BlueLabLogDialog extends StatefulWidget {
   final String room;
-  final String shift;
 
   const BlueLabLogDialog({
     super.key,
     required this.room,
-    required this.shift,
   });
 
   /// Abre el formulario y devuelve el [BlueLabLogSubmission] listo para guardar,
@@ -24,14 +22,13 @@ class BlueLabLogDialog extends StatefulWidget {
   static Future<BlueLabLogSubmission?> show(
     BuildContext context, {
     required String room,
-    required String shift,
   }) {
     return showModalBottomSheet<BlueLabLogSubmission>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: 0.55),
-      builder: (_) => BlueLabLogDialog(room: room, shift: shift),
+      builder: (_) => BlueLabLogDialog(room: room),
     );
   }
 
@@ -40,9 +37,10 @@ class BlueLabLogDialog extends StatefulWidget {
 }
 
 class _BlueLabLogDialogState extends State<BlueLabLogDialog> {
+  String? _selectedShift;
   final Map<String, BlueLabItemStatus> _answers = {};
   final TextEditingController _observationsController = TextEditingController();
-  bool _showValidationHint = false;
+  String? _validationError;
 
   @override
   void dispose() {
@@ -56,20 +54,35 @@ class _BlueLabLogDialogState extends State<BlueLabLogDialog> {
       for (final item in BlueLabLog.checklistItems) {
         _answers[item.key] = BlueLabItemStatus.done;
       }
-      _showValidationHint = false;
+      if (_selectedShift != null) {
+        _validationError = null;
+      }
     });
   }
 
   void _handleSubmit() {
+    if (_selectedShift == null) {
+      HapticFeedback.heavyImpact();
+      setState(
+        () => _validationError =
+            'Selecciona el turno / horario en el que estuviste en el laboratorio.',
+      );
+      return;
+    }
+
     if (_answers.isEmpty) {
       HapticFeedback.heavyImpact();
-      setState(() => _showValidationHint = true);
+      setState(
+        () => _validationError =
+            'Marca al menos un punto de la bitácora o usa "Omitir y salir".',
+      );
       return;
     }
 
     HapticFeedback.mediumImpact();
     Navigator.of(context).pop(
       BlueLabLogSubmission(
+        shift: _selectedShift!,
         answers: Map<String, BlueLabItemStatus>.from(_answers),
         observations: _observationsController.text.trim(),
         skipped: false,
@@ -81,6 +94,7 @@ class _BlueLabLogDialogState extends State<BlueLabLogDialog> {
     HapticFeedback.lightImpact();
     Navigator.of(context).pop(
       BlueLabLogSubmission(
+        shift: _selectedShift ?? 'no_especificado',
         answers: const {},
         observations: _observationsController.text.trim(),
         skipped: true,
@@ -88,16 +102,16 @@ class _BlueLabLogDialogState extends State<BlueLabLogDialog> {
     );
   }
 
-  String get _shiftLabel {
-    switch (widget.shift.toLowerCase()) {
+  String get _shiftSubtitle {
+    switch (_selectedShift) {
       case 'matutino':
-        return 'Turno Matutino';
+        return 'Turno Matutino (11:00 - 14:00)';
       case 'vespertino':
-        return 'Turno Vespertino';
+        return 'Turno Vespertino (14:00 - 18:00)';
       case 'completo':
-        return 'Turno Completo';
+        return 'Turno Completo (11:00 - 18:00)';
       default:
-        return widget.shift;
+        return 'Selecciona tu turno de paso';
     }
   }
 
@@ -168,7 +182,7 @@ class _BlueLabLogDialogState extends State<BlueLabLogDialog> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${widget.room} · $_shiftLabel',
+                          '${widget.room} · $_shiftSubtitle',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -187,6 +201,137 @@ class _BlueLabLogDialogState extends State<BlueLabLogDialog> {
                     tooltip: 'Cancelar',
                   ),
                 ],
+              ),
+              const SizedBox(height: 10),
+
+              // Selector explícito de turno/horario de paso en el Laboratorio Azul
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.05)
+                      : Colors.black.withValues(alpha: 0.03),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: _selectedShift != null
+                        ? themePrimary.withValues(alpha: 0.45)
+                        : (_validationError != null
+                              ? AppColors.terracottaRule.withValues(alpha: 0.6)
+                              : (isDark
+                                    ? Colors.white12
+                                    : AppColors.stoneBorder)),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.schedule_rounded,
+                          size: 15,
+                          color: themePrimary,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            '¿En qué turno / horario estuviste?',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: isDark
+                                  ? AppColors.darkTextPrimary
+                                  : AppColors.mineralInk,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: BlueLabLog.shiftOptions.map((option) {
+                        final isSelected = _selectedShift == option.value;
+                        return Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            child: InkWell(
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                setState(() {
+                                  _selectedShift = option.value;
+                                  _validationError = null;
+                                });
+                              },
+                              borderRadius: BorderRadius.circular(10),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 160),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 7,
+                                  horizontal: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? themePrimary
+                                      : (isDark
+                                            ? Colors.white.withValues(
+                                                alpha: 0.06,
+                                              )
+                                            : Colors.white),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? themePrimary
+                                        : (isDark
+                                              ? Colors.white12
+                                              : AppColors.stoneBorder),
+                                  ),
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      option.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: isSelected
+                                            ? FontWeight.w800
+                                            : FontWeight.w600,
+                                        color: isSelected
+                                            ? Colors.white
+                                            : (isDark
+                                                  ? AppColors.darkTextPrimary
+                                                  : AppColors.mineralInk),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      option.timeRange,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w500,
+                                        color: isSelected
+                                            ? Colors.white.withValues(
+                                                alpha: 0.9,
+                                              )
+                                            : (isDark
+                                                  ? AppColors.darkTextSecondary
+                                                  : AppColors.slateMuted),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 10),
 
@@ -252,17 +397,19 @@ class _BlueLabLogDialogState extends State<BlueLabLogDialog> {
                     HapticFeedback.selectionClick();
                     setState(() {
                       _answers[item.key] = status;
-                      _showValidationHint = false;
+                      if (_selectedShift != null) {
+                        _validationError = null;
+                      }
                     });
                   },
                 );
               }),
 
-              if (_showValidationHint) ...[
+              if (_validationError != null) ...[
                 const SizedBox(height: 4),
-                const Text(
-                  'Marca al menos un punto de la bitácora o usa "Omitir y salir".',
-                  style: TextStyle(
+                Text(
+                  _validationError!,
+                  style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
                     color: AppColors.terracottaRule,

@@ -1,3 +1,5 @@
+import '../core/constants/app_constants.dart';
+
 /// Estado individual de cada punto en la bitácora del Laboratorio Azul:
 /// - [done]: ✓ Realizado
 /// - [pendingAfternoon]: – Pendiente para que lo realice el turno vespertino
@@ -34,12 +36,26 @@ class BlueLabChecklistItem {
   const BlueLabChecklistItem({required this.key, required this.label});
 }
 
+class BlueLabShiftOption {
+  final String value;
+  final String label;
+  final String timeRange;
+
+  const BlueLabShiftOption({
+    required this.value,
+    required this.label,
+    required this.timeRange,
+  });
+}
+
 class BlueLabLogSubmission {
+  final String shift;
   final Map<String, BlueLabItemStatus> answers;
   final String observations;
   final bool skipped;
 
   const BlueLabLogSubmission({
+    this.shift = '',
     this.answers = const {},
     this.observations = '',
     this.skipped = false,
@@ -55,6 +71,25 @@ class BlueLabLogSubmission {
 
 class BlueLabLog {
   BlueLabLog._();
+
+  /// Los 3 turnos/horarios oficiales para seleccionar directamente en la bitácora.
+  static const List<BlueLabShiftOption> shiftOptions = [
+    BlueLabShiftOption(
+      value: AppConstants.shiftMatutino,
+      label: 'Matutino',
+      timeRange: '11:00 - 14:00',
+    ),
+    BlueLabShiftOption(
+      value: AppConstants.shiftVespertino,
+      label: 'Vespertino',
+      timeRange: '14:00 - 18:00',
+    ),
+    BlueLabShiftOption(
+      value: AppConstants.shiftCompleto,
+      label: 'Completo',
+      timeRange: '11:00 - 18:00',
+    ),
+  ];
 
   /// Ítems oficiales aprobados de la Bitácora de uso y limpieza del Laboratorio Azul.
   static const List<BlueLabChecklistItem> checklistItems = [

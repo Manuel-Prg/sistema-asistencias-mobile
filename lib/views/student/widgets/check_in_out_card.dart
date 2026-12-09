@@ -9,6 +9,7 @@ import '../../../core/widgets/glass_surface.dart';
 import '../../../models/attendance_record.dart';
 import '../../../models/blue_lab_log.dart';
 import '../../../providers/glass_settings_provider.dart';
+import '../../../providers/student_provider.dart';
 import 'blue_lab_log_dialog.dart';
 import 'check_in/active_session_section.dart';
 import 'check_in/check_in_form_section.dart';
@@ -38,6 +39,7 @@ class CheckInOutCard extends ConsumerStatefulWidget {
 
 class _CheckInOutCardState extends ConsumerState<CheckInOutCard> {
   String _selectedRoom = AppConstants.rooms.first;
+  bool _hasManuallySelectedRoom = false;
   String _selectedShift = AppConstants.shiftMatutino;
   Timer? _timer;
   final ValueNotifier<Duration> _elapsedNotifier = ValueNotifier<Duration>(
@@ -91,7 +93,6 @@ class _CheckInOutCardState extends ConsumerState<CheckInOutCard> {
       final submission = await BlueLabLogDialog.show(
         context,
         room: active.room,
-        shift: active.shift,
       );
       if (submission == null || !mounted) return;
       widget.onCheckOut(
@@ -131,6 +132,13 @@ class _CheckInOutCardState extends ConsumerState<CheckInOutCard> {
     final isMaterial3 = ref.watch(
       glassSettingsProvider.select((s) => s.isMaterial3),
     );
+    final syncedRoom = ref.watch(
+      studentProvider.select((s) => s.currentDisplayRoom),
+    );
+    final effectiveSelectedRoom =
+        (!_hasManuallySelectedRoom && AppConstants.rooms.contains(syncedRoom))
+        ? syncedRoom
+        : _selectedRoom;
 
     return GlassSurface(
       tintColor: isMaterial3
@@ -228,13 +236,17 @@ class _CheckInOutCardState extends ConsumerState<CheckInOutCard> {
           const SizedBox(height: 18),
           if (!hasActive)
             CheckInFormSection(
-              selectedRoom: _selectedRoom,
+              selectedRoom: effectiveSelectedRoom,
               selectedShift: _selectedShift,
               isLoading: widget.isLoading,
               isMaterial3: isMaterial3,
-              onRoomChanged: (room) => setState(() => _selectedRoom = room),
+              onRoomChanged: (room) => setState(() {
+                _selectedRoom = room;
+                _hasManuallySelectedRoom = true;
+              }),
               onShiftChanged: (shift) => setState(() => _selectedShift = shift),
-              onSubmit: () => widget.onCheckIn(_selectedRoom, _selectedShift),
+              onSubmit: () =>
+                  widget.onCheckIn(effectiveSelectedRoom, _selectedShift),
             )
           else
             ActiveSessionSection(
