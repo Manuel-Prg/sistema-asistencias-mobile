@@ -121,7 +121,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
     final email = authState.user?.email ?? '';
     final avatarUrl = profile?.avatarUrl;
     final studentType = student?.studentTypeFormatted ?? 'Servicio Social';
-    final assignedRoom = student?.assignedRoom ?? 'Por asignar';
+    final assignedRoom = studentState.currentDisplayRoom;
     final requiredHours = student?.requiredHours ?? 480;
     final accumulatedHours = student?.accumulatedHours ?? 0.0;
     final primaryColor = Theme.of(context).colorScheme.primary;
