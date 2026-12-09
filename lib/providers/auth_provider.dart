@@ -337,6 +337,7 @@ class AuthNotifier extends Notifier<AppAuthState> {
   Future<void> signOut() async {
     state = state.copyWith(isLoading: true);
     await ReportNotificationService.cancelAllEntryReminders();
+    await ReportNotificationService.cancelAllEventReminders();
     await SupabaseService.signOut();
     state = AppAuthState(
       isInitialCheckDone: true,

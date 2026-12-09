@@ -32,14 +32,35 @@ class SupabaseScheduledEventsService {
 
   /// Suscribe un canal Realtime de Supabase para sincronizar automáticamente
   /// cualquier alta, edición o eliminación hecha por un supervisor en la Web.
-  static RealtimeChannel subscribeToChanges(VoidCallback onChanged) {
+  /// Si se proporciona [onInserted], se invoca inmediatamente con el evento
+  /// recién creado cuando ocurre un `INSERT`.
+  static RealtimeChannel subscribeToChanges(
+    VoidCallback onChanged, {
+    void Function(ScheduledEvent event)? onInserted,
+  }) {
     final channel = _client.channel('public:scheduled_events_sync');
     channel
         .onPostgresChanges(
           event: PostgresChangeEvent.all,
           schema: 'public',
           table: 'scheduled_events',
-          callback: (_) => onChanged(),
+          callback: (payload) {
+            if (payload.eventType == PostgresChangeEvent.insert &&
+                onInserted != null &&
+                payload.newRecord.isNotEmpty) {
+              try {
+                final created = ScheduledEvent.fromJson(
+                  Map<String, dynamic>.from(payload.newRecord),
+                );
+                onInserted(created);
+              } catch (e) {
+                debugPrint(
+                  'SupabaseScheduledEventsService: Error parseando INSERT realtime: $e',
+                );
+              }
+            }
+            onChanged();
+          },
         )
         .subscribe();
     return channel;

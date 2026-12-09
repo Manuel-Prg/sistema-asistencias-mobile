@@ -4,9 +4,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../models/scheduled_event.dart';
 import '../models/student_schedule.dart';
 import 'notifications/attendance_tolerance_scheduler.dart';
 import 'notifications/monthly_report_scheduler.dart';
+import 'notifications/scheduled_event_notification_scheduler.dart';
 
 export 'notifications/monthly_report_scheduler.dart' show ScheduledReminderItem;
 
@@ -100,6 +102,9 @@ class ReportNotificationService {
 
       await MonthlyReportScheduler.createNotificationChannel(_plugin);
       await AttendanceToleranceScheduler.createNotificationChannel(_plugin);
+      await ScheduledEventNotificationScheduler.createNotificationChannel(
+        _plugin,
+      );
 
       _initialized = true;
       debugPrint('ReportNotificationService inicializado correctamente');
@@ -180,6 +185,49 @@ class ReportNotificationService {
   static Future<void> cancelAllEntryReminders() async {
     await initialize();
     await AttendanceToleranceScheduler.cancelAllEntryReminders(_plugin);
+  }
+
+  /// Programa los recordatorios (víspera y día del evento) para los eventos
+  /// activos agendados por los supervisores. Respeta el interruptor general.
+  static Future<void> scheduleEventReminders(
+    List<ScheduledEvent> events,
+  ) async {
+    await initialize();
+
+    final prefs = await SharedPreferences.getInstance();
+    final isEnabled = prefs.getBool(_notificationsPrefKey) ?? false;
+    if (!isEnabled) {
+      await ScheduledEventNotificationScheduler.cancelAllEventReminders(
+        _plugin,
+      );
+      return;
+    }
+
+    await ScheduledEventNotificationScheduler.scheduleEventReminders(
+      plugin: _plugin,
+      events: events,
+    );
+  }
+
+  /// Muestra una notificación inmediata avisando de un nuevo evento agendado
+  /// por un supervisor, si el alumno tiene activadas las notificaciones.
+  static Future<void> notifyNewScheduledEvent(ScheduledEvent event) async {
+    await initialize();
+
+    final prefs = await SharedPreferences.getInstance();
+    final isEnabled = prefs.getBool(_notificationsPrefKey) ?? false;
+    if (!isEnabled) return;
+
+    await ScheduledEventNotificationScheduler.showNewEventNotification(
+      plugin: _plugin,
+      event: event,
+    );
+  }
+
+  /// Cancela todos los recordatorios programados de eventos agendados.
+  static Future<void> cancelAllEventReminders() async {
+    await initialize();
+    await ScheduledEventNotificationScheduler.cancelAllEventReminders(_plugin);
   }
 
   /// Dispara una notificación inmediata de prueba de la alerta de tolerancia de 15 min.

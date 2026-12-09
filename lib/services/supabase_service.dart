@@ -198,8 +198,13 @@ class SupabaseService {
   static Future<List<ScheduledEvent>> getScheduledEvents() =>
       SupabaseScheduledEventsService.getScheduledEvents();
 
-  static RealtimeChannel subscribeToScheduledEvents(void Function() onChanged) =>
-      SupabaseScheduledEventsService.subscribeToChanges(onChanged);
+  static RealtimeChannel subscribeToScheduledEvents(
+    void Function() onChanged, {
+    void Function(ScheduledEvent event)? onInserted,
+  }) => SupabaseScheduledEventsService.subscribeToChanges(
+    onChanged,
+    onInserted: onInserted,
+  );
 
   static Future<void> unsubscribeChannel(RealtimeChannel channel) =>
       SupabaseScheduledEventsService.unsubscribe(channel);

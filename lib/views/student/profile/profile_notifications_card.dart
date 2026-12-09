@@ -207,6 +207,25 @@ class ProfileNotificationsCard extends ConsumerWidget {
                     ),
                   ],
                 ),
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('📅 ', style: TextStyle(fontSize: 13)),
+                    Expanded(
+                      child: Text(
+                        'Eventos del Calendario: Aviso al agendarse una nueva actividad y recordatorio un día antes (6:00 PM) y el día del evento.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          height: 1.35,
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.slateMuted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 6),
                 Row(
                   children: [
