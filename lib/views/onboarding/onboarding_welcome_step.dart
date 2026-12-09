@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/glass_surface.dart';
+import '../../providers/app_version_provider.dart';
 
 /// Diapositiva 1: Bienvenida y resumen rápido de novedades.
-class OnboardingWelcomeStep extends StatelessWidget {
+class OnboardingWelcomeStep extends ConsumerWidget {
   final Color activeAccent;
   final bool isDark;
 
@@ -17,13 +19,18 @@ class OnboardingWelcomeStep extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final titleColor = isDark
         ? AppColors.darkTextPrimary
         : AppColors.mineralInk;
     final subColor = isDark
         ? AppColors.darkTextSecondary
         : AppColors.slateMuted;
+    final versionTag =
+        ref
+            .watch(appPackageInfoProvider)
+            .whenOrNull(data: (info) => 'NOVEDADES · v${info.version}') ??
+        'NOVEDADES';
 
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
@@ -67,7 +74,7 @@ class OnboardingWelcomeStep extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
-              'NOVEDADES · v1.0.11',
+              versionTag,
               style: TextStyle(
                 fontFamily: AppTheme.brandFont,
                 fontSize: 11,

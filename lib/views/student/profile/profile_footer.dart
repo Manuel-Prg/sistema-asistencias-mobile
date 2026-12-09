@@ -1,43 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:package_info_plus/package_info_plus.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/glass_toast.dart';
+import '../../../providers/app_version_provider.dart';
 import '../../../services/update_service.dart';
 import '../../common/update_dialog.dart';
 
-class ProfileFooter extends StatefulWidget {
+class ProfileFooter extends ConsumerStatefulWidget {
   final VoidCallback onSignOut;
 
   const ProfileFooter({super.key, required this.onSignOut});
 
   @override
-  State<ProfileFooter> createState() => _ProfileFooterState();
+  ConsumerState<ProfileFooter> createState() => _ProfileFooterState();
 }
 
-class _ProfileFooterState extends State<ProfileFooter> {
+class _ProfileFooterState extends ConsumerState<ProfileFooter> {
   bool _isCheckingUpdate = false;
-  String _version = AppConstants.appVersion;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadAppVersion();
-  }
-
-  Future<void> _loadAppVersion() async {
-    try {
-      final info = await PackageInfo.fromPlatform();
-      if (mounted) {
-        setState(() {
-          _version = 'v${info.version}';
-        });
-      }
-    } catch (_) {}
-  }
 
   Future<void> _handleCheckUpdate() async {
     HapticFeedback.lightImpact();
@@ -79,6 +62,12 @@ class _ProfileFooterState extends State<ProfileFooter> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final themePrimary = Theme.of(context).colorScheme.primary;
+    final packageInfoAsync = ref.watch(appPackageInfoProvider);
+    final versionLabel = packageInfoAsync.whenOrNull(
+      data: (info) => info.buildNumber.isNotEmpty
+          ? 'v${info.version} (${info.buildNumber})'
+          : 'v${info.version}',
+    );
 
     return Column(
       children: [
@@ -141,7 +130,9 @@ class _ProfileFooterState extends State<ProfileFooter> {
         const SizedBox(height: 6),
         Center(
           child: Text(
-            '${AppConstants.appName} · $_version',
+            versionLabel != null
+                ? '${AppConstants.appName} · $versionLabel'
+                : AppConstants.appName,
             style: TextStyle(
               fontSize: 11,
               fontFamily: AppTheme.brandFont,

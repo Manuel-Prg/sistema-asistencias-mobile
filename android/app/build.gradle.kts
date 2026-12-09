@@ -156,9 +156,7 @@ tasks.matching {
             nativeLibsDir.deleteRecursively()
         } else if (name.startsWith("package")) {
             clearDosReadOnly(File(buildDir, "intermediates"))
-            val outputsDir = File(buildDir, "outputs/apk")
-            clearDosReadOnly(outputsDir)
-            outputsDir.deleteRecursively()
+            clearDosReadOnly(File(buildDir, "outputs"))
         } else {
             clearDosReadOnly(File(buildDir, "intermediates"))
             clearDosReadOnly(File(buildDir, "outputs"))

@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/glass_surface.dart';
 import '../../../models/blue_lab_log.dart';
 
 /// Formulario interactivo de la Bitácora de uso y limpieza del Laboratorio Azul.
@@ -27,7 +26,7 @@ class BlueLabLogDialog extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: Colors.black.withValues(alpha: 0.55),
+      barrierColor: Colors.black.withValues(alpha: 0.62),
       builder: (_) => BlueLabLogDialog(room: room),
     );
   }
@@ -119,386 +118,483 @@ class _BlueLabLogDialogState extends State<BlueLabLogDialog> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final themePrimary = Theme.of(context).colorScheme.primary;
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final media = MediaQuery.of(context);
+    final bottomInset = media.viewInsets.bottom;
+    final maxHeight = media.size.height * 0.90;
+
+    // Superficie sólida/opaca de alto contraste para que el fondo de la app
+    // nunca interfiera con la lectura del formulario.
+    final sheetBg = isDark ? const Color(0xFF13151D) : const Color(0xFFF6F5F1);
+    final cardBg = isDark ? const Color(0xFF1C1F2B) : Colors.white;
+    final cardBorder = isDark
+        ? Colors.white.withValues(alpha: 0.12)
+        : AppColors.stoneBorder;
+    final primaryText = isDark
+        ? AppColors.darkTextPrimary
+        : AppColors.mineralInk;
+    final secondaryText = isDark
+        ? AppColors.darkTextSecondary
+        : AppColors.slateMuted;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(12, 48, 12, bottomInset + 16),
-      child: GlassSurface(
-        borderRadius: BorderRadius.circular(26),
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
-        tintColor: isDark
-            ? const Color(0xFF14161F)
-            : Colors.white.withValues(alpha: 0.96),
-        child: SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(10, 28, 10, bottomInset + 12),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Material(
+          color: sheetBg,
+          elevation: 16,
+          shadowColor: Colors.black.withValues(alpha: 0.45),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(26),
+            side: BorderSide(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.12)
+                  : Colors.white.withValues(alpha: 0.9),
+              width: 1.2,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Indicador superior de arrastre
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white24 : Colors.black12,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // Encabezado
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: themePrimary.withValues(
-                        alpha: isDark ? 0.24 : 0.14,
-                      ),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.science_rounded,
-                      color: themePrimary,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Bitácora · Laboratorio Azul',
-                          style: TextStyle(
-                            fontFamily: AppTheme.brandFont,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: isDark
-                                ? AppColors.darkTextPrimary
-                                : AppColors.mineralInk,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${widget.room} · $_shiftSubtitle',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: themePrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      Icons.close_rounded,
-                      color: isDark ? Colors.white60 : AppColors.slateMuted,
-                    ),
-                    onPressed: () => Navigator.of(context).pop(null),
-                    tooltip: 'Cancelar',
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-
-              // Selector explícito de turno/horario de paso en el Laboratorio Azul
-              Container(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.05)
-                      : Colors.black.withValues(alpha: 0.03),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: _selectedShift != null
-                        ? themePrimary.withValues(alpha: 0.45)
-                        : (_validationError != null
-                              ? AppColors.terracottaRule.withValues(alpha: 0.6)
-                              : (isDark
-                                    ? Colors.white12
-                                    : AppColors.stoneBorder)),
-                  ),
-                ),
+              // ─── Encabezado fijo ───────────────────────────────────────────
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 12, 12, 10),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: isDark ? Colors.white24 : Colors.black26,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     Row(
                       children: [
-                        Icon(
-                          Icons.schedule_rounded,
-                          size: 15,
-                          color: themePrimary,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            '¿En qué turno / horario estuviste?',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: isDark
-                                  ? AppColors.darkTextPrimary
-                                  : AppColors.mineralInk,
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: themePrimary.withValues(
+                              alpha: isDark ? 0.24 : 0.14,
                             ),
+                            shape: BoxShape.circle,
                           ),
+                          child: Icon(
+                            Icons.science_rounded,
+                            color: themePrimary,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Bitácora · Laboratorio Azul',
+                                style: TextStyle(
+                                  fontFamily: AppTheme.brandFont,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  color: primaryText,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${widget.room} · $_shiftSubtitle',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: themePrimary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: Icon(
+                            Icons.close_rounded,
+                            color: secondaryText,
+                          ),
+                          style: IconButton.styleFrom(
+                            backgroundColor: isDark
+                                ? Colors.white.withValues(alpha: 0.08)
+                                : Colors.black.withValues(alpha: 0.05),
+                          ),
+                          onPressed: () => Navigator.of(context).pop(null),
+                          tooltip: 'Cancelar',
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: BlueLabLog.shiftOptions.map((option) {
-                        final isSelected = _selectedShift == option.value;
-                        return Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 3),
-                            child: InkWell(
-                              onTap: () {
-                                HapticFeedback.selectionClick();
-                                setState(() {
-                                  _selectedShift = option.value;
-                                  _validationError = null;
-                                });
-                              },
-                              borderRadius: BorderRadius.circular(10),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 160),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 7,
-                                  horizontal: 4,
+                  ],
+                ),
+              ),
+              Divider(height: 1, color: cardBorder),
+
+              // ─── Cuerpo desplazable ────────────────────────────────────────
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Selector de turno/horario
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(12, 11, 12, 12),
+                        decoration: BoxDecoration(
+                          color: cardBg,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: _selectedShift != null
+                                ? themePrimary.withValues(alpha: 0.65)
+                                : (_validationError != null
+                                      ? AppColors.terracottaRule
+                                      : cardBorder),
+                            width: _selectedShift != null ? 1.4 : 1.0,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.schedule_rounded,
+                                  size: 16,
+                                  color: themePrimary,
                                 ),
-                                decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? themePrimary
-                                      : (isDark
-                                            ? Colors.white.withValues(
-                                                alpha: 0.06,
-                                              )
-                                            : Colors.white),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: isSelected
-                                        ? themePrimary
-                                        : (isDark
-                                              ? Colors.white12
-                                              : AppColors.stoneBorder),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    '¿En qué turno / horario estuviste?',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: primaryText,
+                                    ),
                                   ),
                                 ),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      option.label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: isSelected
-                                            ? FontWeight.w800
-                                            : FontWeight.w600,
-                                        color: isSelected
-                                            ? Colors.white
-                                            : (isDark
-                                                  ? AppColors.darkTextPrimary
-                                                  : AppColors.mineralInk),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: BlueLabLog.shiftOptions.map((option) {
+                                final isSelected =
+                                    _selectedShift == option.value;
+                                return Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 3,
+                                    ),
+                                    child: InkWell(
+                                      onTap: () {
+                                        HapticFeedback.selectionClick();
+                                        setState(() {
+                                          _selectedShift = option.value;
+                                          _validationError = null;
+                                        });
+                                      },
+                                      borderRadius: BorderRadius.circular(12),
+                                      child: AnimatedContainer(
+                                        duration: const Duration(
+                                          milliseconds: 160,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 9,
+                                          horizontal: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: isSelected
+                                              ? themePrimary
+                                              : (isDark
+                                                    ? const Color(0xFF262A38)
+                                                    : const Color(0xFFF3F4F6)),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          border: Border.all(
+                                            color: isSelected
+                                                ? themePrimary
+                                                : cardBorder,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Text(
+                                              option.label,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700,
+                                                color: isSelected
+                                                    ? Colors.white
+                                                    : primaryText,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              option.timeRange,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w600,
+                                                color: isSelected
+                                                    ? Colors.white.withValues(
+                                                        alpha: 0.92,
+                                                      )
+                                                    : secondaryText,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      option.timeRange,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.w500,
-                                        color: isSelected
-                                            ? Colors.white.withValues(
-                                                alpha: 0.9,
-                                              )
-                                            : (isDark
-                                                  ? AppColors.darkTextSecondary
-                                                  : AppColors.slateMuted),
-                                      ),
-                                    ),
-                                  ],
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+
+                      // Barra de leyenda + atajo rápido "Todo ✓"
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: cardBg,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: cardBorder),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '✓ Realizado  ·  – Turno tarde  ·  ✗ No se hizo',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: secondaryText,
                                 ),
                               ),
                             ),
-                          ),
+                            const SizedBox(width: 8),
+                            TextButton(
+                              onPressed: _markAllDone,
+                              style: TextButton.styleFrom(
+                                backgroundColor: themePrimary.withValues(
+                                  alpha: isDark ? 0.22 : 0.12,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                              ),
+                              child: Text(
+                                'Todo ✓',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: themePrimary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Ítems del formulario
+                      ...BlueLabLog.checklistItems.map((item) {
+                        final selected = _answers[item.key];
+                        return _LabChecklistCard(
+                          label: item.label,
+                          selectedStatus: selected,
+                          isDark: isDark,
+                          cardBg: cardBg,
+                          cardBorder: cardBorder,
+                          primaryText: primaryText,
+                          secondaryText: secondaryText,
+                          onSelect: (status) {
+                            HapticFeedback.selectionClick();
+                            setState(() {
+                              _answers[item.key] = status;
+                              if (_selectedShift != null) {
+                                _validationError = null;
+                              }
+                            });
+                          },
                         );
-                      }).toList(),
-                    ),
-                  ],
+                      }),
+
+                      if (_validationError != null) ...[
+                        const SizedBox(height: 4),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.terracottaRule.withValues(
+                              alpha: isDark ? 0.20 : 0.10,
+                            ),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: AppColors.terracottaRule.withValues(
+                                alpha: 0.45,
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.error_outline_rounded,
+                                size: 16,
+                                color: AppColors.terracottaRule,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _validationError!,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.terracottaRule,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+
+                      const SizedBox(height: 10),
+
+                      // Campo de observaciones opcional
+                      TextField(
+                        controller: _observationsController,
+                        maxLines: 2,
+                        textInputAction: TextInputAction.done,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
+                          color: primaryText,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: 'Observaciones (opcional)',
+                          hintText: 'Ej. Faltó jabón, material en secado, etc.',
+                          labelStyle: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: secondaryText,
+                          ),
+                          hintStyle: TextStyle(
+                            fontSize: 12.5,
+                            color: secondaryText.withValues(alpha: 0.72),
+                          ),
+                          filled: true,
+                          fillColor: cardBg,
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: cardBorder),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(
+                              color: themePrimary,
+                              width: 1.6,
+                            ),
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 10),
 
-              // Instrucción + atajo rápido
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 9,
-                ),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.05)
-                      : Colors.black.withValues(alpha: 0.03),
-                  borderRadius: BorderRadius.circular(14),
-                ),
+              // ─── Pie fijo con botones de acción ────────────────────────────
+              Divider(height: 1, color: cardBorder),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        '✓ Realizado  ·  – Turno tarde  ·  ✗ No se hizo',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: isDark
-                              ? AppColors.darkTextSecondary
-                              : AppColors.slateMuted,
+                      flex: 4,
+                      child: OutlinedButton(
+                        onPressed: _handleSkip,
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: cardBg,
+                          foregroundColor: primaryText,
+                          side: BorderSide(color: cardBorder, width: 1.2),
+                          minimumSize: const Size(0, 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'Omitir y salir',
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                    TextButton(
-                      onPressed: _markAllDone,
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 6,
+                      child: ElevatedButton.icon(
+                        onPressed: _handleSubmit,
+                        icon: const Icon(Icons.check_circle_rounded, size: 18),
+                        label: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            'Guardar y salir',
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: Text(
-                        'Todo ✓',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                          color: themePrimary,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: themePrimary,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(0, 48),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                         ),
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 12),
-
-              // Ítems del formulario (en formato de tarjetas limpias, NO tabla)
-              ...BlueLabLog.checklistItems.map((item) {
-                final selected = _answers[item.key];
-                return _LabChecklistCard(
-                  label: item.label,
-                  selectedStatus: selected,
-                  isDark: isDark,
-                  accentColor: themePrimary,
-                  onSelect: (status) {
-                    HapticFeedback.selectionClick();
-                    setState(() {
-                      _answers[item.key] = status;
-                      if (_selectedShift != null) {
-                        _validationError = null;
-                      }
-                    });
-                  },
-                );
-              }),
-
-              if (_validationError != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  _validationError!,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.terracottaRule,
-                  ),
-                ),
-              ],
-
-              const SizedBox(height: 10),
-
-              // Campo de observaciones opcional
-              TextField(
-                controller: _observationsController,
-                maxLines: 2,
-                textInputAction: TextInputAction.done,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: isDark ? Colors.white : AppColors.mineralInk,
-                ),
-                decoration: InputDecoration(
-                  labelText: 'Observaciones (opcional)',
-                  hintText: 'Ej. Faltó jabón, material en secado, etc.',
-                  labelStyle: TextStyle(
-                    fontSize: 12.5,
-                    color: isDark
-                        ? AppColors.darkTextSecondary
-                        : AppColors.slateMuted,
-                  ),
-                  filled: true,
-                  fillColor: isDark
-                      ? Colors.white.withValues(alpha: 0.06)
-                      : Colors.black.withValues(alpha: 0.03),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Botones de acción
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: _handleSkip,
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(0, 46),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: const Text(
-                        'Omitir y salir',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    flex: 2,
-                    child: ElevatedButton.icon(
-                      onPressed: _handleSubmit,
-                      icon: const Icon(Icons.check_circle_rounded, size: 18),
-                      label: const Text(
-                        'Guardar y salir',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: themePrimary,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(0, 46),
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
               ),
             ],
           ),
@@ -512,32 +608,38 @@ class _LabChecklistCard extends StatelessWidget {
   final String label;
   final BlueLabItemStatus? selectedStatus;
   final bool isDark;
-  final Color accentColor;
+  final Color cardBg;
+  final Color cardBorder;
+  final Color primaryText;
+  final Color secondaryText;
   final ValueChanged<BlueLabItemStatus> onSelect;
 
   const _LabChecklistCard({
     required this.label,
     required this.selectedStatus,
     required this.isDark,
-    required this.accentColor,
+    required this.cardBg,
+    required this.cardBorder,
+    required this.primaryText,
+    required this.secondaryText,
     required this.onSelect,
   });
 
   @override
   Widget build(BuildContext context) {
+    final activeBorderColor = selectedStatus != null
+        ? _statusColor(selectedStatus!).withValues(alpha: 0.65)
+        : cardBorder;
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(13, 11, 13, 11),
       decoration: BoxDecoration(
-        color: isDark
-            ? Colors.white.withValues(alpha: 0.05)
-            : Colors.black.withValues(alpha: 0.03),
-        borderRadius: BorderRadius.circular(14),
+        color: cardBg,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: selectedStatus != null
-              ? _statusColor(selectedStatus!).withValues(alpha: 0.45)
-              : (isDark ? Colors.white12 : AppColors.stoneBorder),
-          width: 1.0,
+          color: activeBorderColor,
+          width: selectedStatus != null ? 1.4 : 1.0,
         ),
       ),
       child: Column(
@@ -546,13 +648,13 @@ class _LabChecklistCard extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              height: 1.3,
-              color: isDark ? AppColors.darkTextPrimary : AppColors.mineralInk,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+              height: 1.35,
+              color: primaryText,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 9),
           Row(
             children: BlueLabItemStatus.values.map((status) {
               final isSelected = selectedStatus == status;
@@ -562,23 +664,22 @@ class _LabChecklistCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 3),
                   child: InkWell(
                     onTap: () => onSelect(status),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(11),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 160),
-                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 8,
+                        horizontal: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: isSelected
                             ? color
                             : (isDark
-                                  ? Colors.white.withValues(alpha: 0.06)
-                                  : Colors.white),
-                        borderRadius: BorderRadius.circular(10),
+                                  ? const Color(0xFF262A38)
+                                  : const Color(0xFFF3F4F6)),
+                        borderRadius: BorderRadius.circular(11),
                         border: Border.all(
-                          color: isSelected
-                              ? color
-                              : (isDark
-                                    ? Colors.white12
-                                    : AppColors.stoneBorder),
+                          color: isSelected ? color : cardBorder,
                         ),
                       ),
                       child: Row(
@@ -587,7 +688,7 @@ class _LabChecklistCard extends StatelessWidget {
                           Text(
                             status.symbol,
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: 13.5,
                               fontWeight: FontWeight.w900,
                               color: isSelected ? Colors.white : color,
                             ),
@@ -599,15 +700,9 @@ class _LabChecklistCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: isSelected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: isSelected
-                                    ? Colors.white
-                                    : (isDark
-                                          ? AppColors.darkTextSecondary
-                                          : AppColors.slateMuted),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: isSelected ? Colors.white : primaryText,
                               ),
                             ),
                           ),
