@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sistema_asistencia_mobile/core/utils/skippy_quotes.dart';
+import 'package:sistema_asistencia_mobile/models/completion_estimate.dart';
 
 void main() {
   group('SkippyQuotes - Frases de Nuty (Cyberpunk Skippy)', () {
@@ -74,6 +75,18 @@ void main() {
       expect(body.contains('11:00 AM'), isTrue);
       expect(body.contains('15 min'), isTrue);
       expect(body.contains('asistencia'), isTrue);
+    });
+
+    test('Frases de Nuty para diagnóstico de ritmo cubren todos los estados', () {
+      for (final status in PaceHealthStatus.values) {
+        final quote = SkippyQuotes.getPaceEstimateQuote(
+          status,
+          studentId: 'student_42',
+          studentType: 'servicio_social',
+          now: DateTime(2026, 6, 10),
+        );
+        expect(quote, isNotEmpty);
+      }
     });
   });
 }

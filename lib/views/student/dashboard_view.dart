@@ -8,12 +8,14 @@ import '../../core/widgets/glass_scaffold.dart';
 import '../../core/widgets/glass_surface.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/notification_provider.dart';
+import '../../providers/schedule_provider.dart';
 import '../../providers/student_provider.dart';
 import 'dashboard/notification_banner.dart';
 import 'dashboard/punctuality_warning_dialog.dart';
 import 'widgets/attendance_heatmap_card.dart';
 import 'widgets/attendance_history_list.dart';
 import 'widgets/check_in_out_card.dart';
+import 'widgets/completion_estimate_card.dart';
 import 'widgets/freedom_dialog.dart';
 import 'widgets/progress_card.dart';
 
@@ -107,8 +109,10 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     return GlassScaffold(
       appBar: const GlassAppBar(),
       body: RefreshIndicator(
-        onRefresh: () =>
-            ref.read(studentProvider.notifier).loadData(isRefresh: true),
+        onRefresh: () => Future.wait([
+          ref.read(studentProvider.notifier).loadData(isRefresh: true),
+          ref.read(scheduleProvider.notifier).loadSchedules(),
+        ]),
         color: themePrimary,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -205,10 +209,13 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                 ),
               ),
               const SizedBox(height: 16),
-              if (studentState.student != null)
+              if (studentState.student != null) ...[
                 RepaintBoundary(
                   child: ProgressCard(student: studentState.student!),
                 ),
+                const SizedBox(height: 16),
+                const RepaintBoundary(child: CompletionEstimateCard()),
+              ],
               const SizedBox(height: 16),
               if (studentState.infractions != null)
                 RepaintBoundary(

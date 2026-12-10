@@ -11,6 +11,10 @@ class AppDateUtils {
     "d 'de' MMM",
     'es_MX',
   );
+  static final DateFormat _dateMediumFormatEs = DateFormat(
+    "d 'de' MMM 'de' y",
+    'es_MX',
+  );
   static final DateFormat _timeFormat = DateFormat('hh:mm a');
   static final DateFormat _isoDateFormat = DateFormat('yyyy-MM-dd');
 
@@ -28,6 +32,15 @@ class AppDateUtils {
   static String formatShortDate(DateTime dateTime) {
     try {
       return _dateShortFormatEs.format(dateTime.toLocal());
+    } catch (_) {
+      return dateTime.toLocal().toString().split(' ')[0];
+    }
+  }
+
+  /// Formatea una fecha media con año: "25 de may de 2026"
+  static String formatMediumDate(DateTime dateTime) {
+    try {
+      return _dateMediumFormatEs.format(dateTime.toLocal());
     } catch (_) {
       return dateTime.toLocal().toString().split(' ')[0];
     }

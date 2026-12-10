@@ -8,6 +8,7 @@ import '../../models/student_schedule.dart';
 import '../../providers/schedule_provider.dart';
 import 'schedule/academic_calendar_banner_card.dart';
 import 'schedule/day_schedule_form.dart';
+import 'schedule/schedule_completion_preview_card.dart';
 import 'schedule/schedule_day_card.dart';
 import 'schedule/schedule_header.dart';
 import 'schedule/schedule_presets_bar.dart';
@@ -195,6 +196,10 @@ class _ScheduleViewState extends ConsumerState<ScheduleView> {
             activeDaysCount: activeCount,
             weeklyHours: weeklyHours,
           ),
+          const SizedBox(height: 14),
+
+          // Vista previa en vivo: tiempo estimado para terminar sus horas
+          ScheduleCompletionPreviewCard(draftDays: _daysForm.values.toList()),
           const SizedBox(height: 14),
 
           // Tarjeta 2: Atajos rápidos

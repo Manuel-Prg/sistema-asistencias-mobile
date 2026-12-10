@@ -1,3 +1,5 @@
+import '../../models/completion_estimate.dart';
+
 class SkippyQuotes {
   SkippyQuotes._();
 
@@ -211,5 +213,71 @@ class SkippyQuotes {
   static String getEndOfMonthBody(int remainingDays) {
     return nutyEndOfMonthBodies[remainingDays] ??
         "Nuty te recuerda subir tu reporte firmado a la plataforma de la universidad antes de que termine el mes.";
+  }
+
+  // ─── Frases de Nuty para Diagnóstico de Ritmo y Tiempo Restante ───────────
+
+  static const List<String> nutyPaceOnTrackQuotes = [
+    "¡Bum-bum-be-dum-bum! Telemetría en verde: vas justo acorde a tus tiempos, choom. Mantén este paso y tu carta de liberación llega puntual.",
+    "Mi ciber-visor confirma sincronización óptima. Tus horas y tu calendario van en armonía perfecta; ¡no sueltes ese ritmo, colega!",
+    "Diagnóstico de Nuty: velocidad de crucero detectada. Estás cumpliendo según lo planeado y tu avance va viento en popa.",
+    "¡Excelente cadencia! Mi procesador proyecta un cierre limpio y sin contratiempos. Sigue asistiendo así y terminarás en tiempo y forma.",
+  ];
+
+  static const List<String> nutyPaceNeedsAdjustmentQuotes = [
+    "¡Ojo, choom! Nuty detecta ligera turbulencia en tu cronograma. Necesitas ajustarte un poco más: suma horas o cuida tu asistencia para no alargar tu salida.",
+    "Alerta amarilla en mi ciber-visor: vas algo justo con tus tiempos. Con un día extra en tu horario o turnos más constantes recuperas el control rápido.",
+    "Telemetría en revisión: a este paso terminarás algo apretado. Ajusta tu horario semanal o aprieta el paso en tus asistencias, colega.",
+    "¡Bum-bum-be-dum-bum! Mi algoritmo sugiere un ajuste de tuercas: todavía estás a tiempo de corregir el rumbo antes de atrasarte de más.",
+  ];
+
+  static const List<String> nutyPaceFallingBehindQuotes = [
+    "¡Bum-bum-be-dum-bum! ¡Alerta roja de Nuty! Mi procesador detecta que vas muy atrasado con tus tiempos. ¡A este ritmo tu liberación se irá hasta el próximo siglo, choom!",
+    "¡Diagnóstico crítico en mi ciber-visor! Tu ritmo actual está muy por debajo de lo necesario. Agrega más días a tu horario y cumple tus turnos completos ya, colega.",
+    "¡Emergencia en la telemetría! Vas mal con tus tiempos acumulados. Si no ajustas tu calendario y tu constancia de inmediato, te costará mucho cerrar tus horas.",
+    "Nuty en modo alarma: tus horas avanzan a paso de tortuga analógica. Reorganiza tu horario semanal y retoma el ritmo antes de que se complique tu trámite.",
+  ];
+
+  static const List<String> nutyPaceInsufficientDataQuotes = [
+    "¡Bum-bum-be-dum-bum! Nuty no puede activar su radar temporal sin coordenadas. Agrega tus días en la pestaña Horario para decirte cómo vas.",
+    "Mi ciber-visor está en blanco, choom. Configura tu horario semanal y te calculo al instante si vas acorde a tus tiempos o necesitas acelerar.",
+  ];
+
+  /// Frase de Nuty según el diagnóstico de ritmo del estudiante.
+  /// Rota deterministamente por alumno y día del mes para mantenerse fresca sin parpadear.
+  static String getPaceEstimateQuote(
+    PaceHealthStatus status, {
+    String? studentId,
+    String? studentType,
+    DateTime? now,
+  }) {
+    if (status == PaceHealthStatus.completed) {
+      return getCompletedQuote(studentType ?? 'servicio_social', studentId);
+    }
+
+    final List<String> pool;
+    switch (status) {
+      case PaceHealthStatus.onTrack:
+        pool = nutyPaceOnTrackQuotes;
+        break;
+      case PaceHealthStatus.needsAdjustment:
+        pool = nutyPaceNeedsAdjustmentQuotes;
+        break;
+      case PaceHealthStatus.fallingBehind:
+        pool = nutyPaceFallingBehindQuotes;
+        break;
+      case PaceHealthStatus.insufficientData:
+        pool = nutyPaceInsufficientDataQuotes;
+        break;
+      case PaceHealthStatus.completed:
+        pool = _defaultNutyQuotes;
+        break;
+    }
+
+    final daySeed = (now ?? DateTime.now()).day;
+    final idSeed = studentId != null && studentId.isNotEmpty
+        ? hashCodeString(studentId)
+        : 0;
+    return pool[(idSeed + daySeed) % pool.length];
   }
 }
