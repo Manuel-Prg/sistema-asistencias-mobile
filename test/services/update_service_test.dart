@@ -61,6 +61,31 @@ void main() {
         isFalse,
       );
     });
+
+    test('buildCacheBustedApkUrl agrega versión, build y sigue siendo URL confiable', () {
+      final busted = UpdateService.buildCacheBustedApkUrl(
+        'https://xijynpbqfdavdueycric.supabase.co/storage/v1/object/public/assets/releases/app-release.apk',
+        version: '1.0.13',
+        buildNumber: 14,
+        timestampMs: 1700000000000,
+      );
+
+      expect(UpdateService.isTrustedApkUrl(busted), isTrue);
+      expect(busted, contains('v=1.0.13'));
+      expect(busted, contains('b=14'));
+      expect(busted, contains('t=1700000000000'));
+    });
+
+    test('buildDestinationFilename incluye versión y build para evitar colisión en caché', () {
+      expect(
+        UpdateService.buildDestinationFilename(version: '1.0.13', buildNumber: 14),
+        equals('sistema_asistencia_v1_0_13_b14.apk'),
+      );
+      expect(
+        UpdateService.buildDestinationFilename(),
+        equals('sistema_asistencia_update.apk'),
+      );
+    });
   });
 }
 

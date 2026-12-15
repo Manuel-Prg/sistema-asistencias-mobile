@@ -185,11 +185,53 @@ class UpdateService {
     return uri.path.toLowerCase().endsWith('.apk');
   }
 
+  /// Agrega parámetros de versión/timestamp para evitar que la CDN de Supabase
+  /// entregue un APK en caché cuando se sobrescribe el mismo archivo `app-release.apk`.
+  static String buildCacheBustedApkUrl(
+    String apkUrl, {
+    String? version,
+    int? buildNumber,
+    int? timestampMs,
+  }) {
+    final uri = Uri.parse(apkUrl.trim());
+    final params = Map<String, String>.from(uri.queryParameters);
+    if (version != null && version.trim().isNotEmpty) {
+      params['v'] = version.trim();
+    }
+    if (buildNumber != null && buildNumber > 0) {
+      params['b'] = buildNumber.toString();
+    }
+    params['t'] = (timestampMs ?? DateTime.now().millisecondsSinceEpoch)
+        .toString();
+    return uri.replace(queryParameters: params).toString();
+  }
+
+  /// Genera un nombre de archivo único por versión para evitar colisiones
+  /// con descargas previas en el DownloadManager de Android.
+  static String buildDestinationFilename({
+    String? version,
+    int? buildNumber,
+  }) {
+    final safeVersion = (version ?? '')
+        .trim()
+        .replaceAll(RegExp(r'[^0-9A-Za-z]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+    if (safeVersion.isNotEmpty && buildNumber != null && buildNumber > 0) {
+      return 'sistema_asistencia_v${safeVersion}_b$buildNumber.apk';
+    }
+    if (buildNumber != null && buildNumber > 0) {
+      return 'sistema_asistencia_b$buildNumber.apk';
+    }
+    return 'sistema_asistencia_update.apk';
+  }
+
   /// Descarga el APK e inicia el instalador nativo de Android
   /// [onProgress]: Recibe el porcentaje de descarga (0 a 100)
   /// [onError]: Notifica si ocurrió un error para permitir descarga manual
   static StreamSubscription<OtaEvent>? startDownloadAndInstall({
     required String apkUrl,
+    String? targetVersion,
+    int? targetBuildNumber,
     required void Function(int progress) onProgress,
     required void Function(OtaStatus status) onStatusChange,
     required void Function(String errorMessage) onError,
@@ -201,9 +243,19 @@ class UpdateService {
       return null;
     }
 
+    final downloadUrl = buildCacheBustedApkUrl(
+      apkUrl,
+      version: targetVersion,
+      buildNumber: targetBuildNumber,
+    );
+    final destinationFilename = buildDestinationFilename(
+      version: targetVersion,
+      buildNumber: targetBuildNumber,
+    );
+
     try {
       return OtaUpdate()
-          .execute(apkUrl, destinationFilename: 'sistema_asistencia_update.apk')
+          .execute(downloadUrl, destinationFilename: destinationFilename)
           .listen(
             (OtaEvent event) {
               onStatusChange(event.status);
@@ -235,10 +287,19 @@ class UpdateService {
   }
 
   /// Fallback: Abrir enlace directo en el navegador del dispositivo
-  static Future<bool> openDirectDownloadUrl(String url) async {
+  static Future<bool> openDirectDownloadUrl(
+    String url, {
+    String? targetVersion,
+    int? targetBuildNumber,
+  }) async {
     if (!isTrustedApkUrl(url)) return false;
     try {
-      final uri = Uri.parse(url);
+      final downloadUrl = buildCacheBustedApkUrl(
+        url,
+        version: targetVersion,
+        buildNumber: targetBuildNumber,
+      );
+      final uri = Uri.parse(downloadUrl);
       if (await canLaunchUrl(uri)) {
         return await launchUrl(uri, mode: LaunchMode.externalApplication);
       }

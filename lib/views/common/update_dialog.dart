@@ -74,6 +74,8 @@ class _UpdateDialogState extends State<UpdateDialog> {
 
     _subscription = UpdateService.startDownloadAndInstall(
       apkUrl: widget.updateInfo.apkUrl,
+      targetVersion: widget.updateInfo.version,
+      targetBuildNumber: widget.updateInfo.buildNumber,
       onProgress: (progress) {
         if (!mounted) return;
         setState(() {
@@ -103,7 +105,11 @@ class _UpdateDialogState extends State<UpdateDialog> {
 
   void _openBrowserFallback() {
     HapticFeedback.lightImpact();
-    UpdateService.openDirectDownloadUrl(widget.updateInfo.apkUrl);
+    UpdateService.openDirectDownloadUrl(
+      widget.updateInfo.apkUrl,
+      targetVersion: widget.updateInfo.version,
+      targetBuildNumber: widget.updateInfo.buildNumber,
+    );
   }
 
   @override
