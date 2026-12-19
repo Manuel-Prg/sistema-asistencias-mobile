@@ -8,6 +8,7 @@ import '../../../core/widgets/glass_surface.dart';
 import '../../../models/completion_estimate.dart';
 import '../../../models/student_schedule.dart';
 import '../../../providers/color_theme_provider.dart';
+import '../../../providers/completion_estimate_provider.dart';
 import '../../../providers/schedule_provider.dart';
 import '../../../providers/student_provider.dart';
 import '../../../services/completion_estimate_service.dart';
@@ -56,24 +57,19 @@ class ScheduleCompletionPreviewCard extends ConsumerWidget {
       attendanceRecords: allRecords,
     );
 
-    // Comparación contra el horario actualmente guardado para mostrar ganancia/diferencia
+    // Reutilizar el cálculo memorizado de `completionEstimateProvider` en lugar
+    // de volver a simular el horario guardado en cada build/edición.
     int? daysDelta;
+    final savedEstimate = ref.watch(completionEstimateProvider);
     if (!draftEstimate.isCompleted &&
         draftEstimate.estimatedCompletionDate != null &&
+        savedEstimate?.estimatedCompletionDate != null &&
         savedSchedules.any((s) => s.isActive)) {
-      final savedEstimate = CompletionEstimateService.calculate(
-        student: student,
-        schedules: savedSchedules,
-        baselineSchedules: savedSchedules,
-        attendanceRecords: allRecords,
-      );
-      if (savedEstimate.estimatedCompletionDate != null) {
-        final diff = draftEstimate.estimatedCompletionDate!
-            .difference(savedEstimate.estimatedCompletionDate!)
-            .inDays;
-        if (diff != 0) {
-          daysDelta = diff;
-        }
+      final diff = draftEstimate.estimatedCompletionDate!
+          .difference(savedEstimate!.estimatedCompletionDate!)
+          .inDays;
+      if (diff != 0) {
+        daysDelta = diff;
       }
     }
 

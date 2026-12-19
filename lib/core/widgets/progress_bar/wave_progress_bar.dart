@@ -11,6 +11,7 @@ class WaveProgressBar extends StatefulWidget {
   final double height;
   final double maxWidth;
   final bool isDark;
+  final bool animate;
 
   const WaveProgressBar({
     super.key,
@@ -19,6 +20,7 @@ class WaveProgressBar extends StatefulWidget {
     required this.height,
     required this.maxWidth,
     this.isDark = false,
+    this.animate = true,
   });
 
   @override
@@ -41,7 +43,20 @@ class _WaveProgressBarState extends State<WaveProgressBar>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    _syncAnimation();
+  }
+
+  @override
+  void didUpdateWidget(covariant WaveProgressBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animate != widget.animate) {
+      _syncAnimation();
+    }
+  }
+
+  void _syncAnimation() {
+    final disableAnimations =
+        !widget.animate || MediaQuery.disableAnimationsOf(context);
     if (disableAnimations) {
       _controller.stop();
       _controller.value = 0.25;

@@ -75,9 +75,13 @@ class _ProfilePhotoDialogContentState
     super.dispose();
   }
 
-  void _showSnack(BuildContext targetContext, String message, bool isSuccess) {
-    if (!targetContext.mounted) return;
-    ScaffoldMessenger.of(targetContext).showSnackBar(
+  void _showSnackWithMessenger(
+    ScaffoldMessengerState? messenger,
+    String message,
+    bool isSuccess,
+  ) {
+    if (messenger == null || !messenger.mounted) return;
+    messenger.showSnackBar(
       SnackBar(
         content: Row(
           children: [
@@ -97,6 +101,15 @@ class _ProfilePhotoDialogContentState
             : AppColors.terracottaRule,
         behavior: SnackBarBehavior.floating,
       ),
+    );
+  }
+
+  void _showSnack(BuildContext targetContext, String message, bool isSuccess) {
+    if (!targetContext.mounted) return;
+    _showSnackWithMessenger(
+      ScaffoldMessenger.maybeOf(targetContext),
+      message,
+      isSuccess,
     );
   }
 
@@ -143,6 +156,8 @@ class _ProfilePhotoDialogContentState
   }
 
   Future<void> _submit() async {
+    final parentMessenger = ScaffoldMessenger.maybeOf(widget.parentContext);
+
     if (_selectedBytes != null) {
       setState(() => _isSaving = true);
       Navigator.of(context).pop();
@@ -153,8 +168,8 @@ class _ProfilePhotoDialogContentState
           .uploadAndSetProfileAvatar(_selectedBytes!);
       widget.onFinishUpdate();
 
-      _showSnack(
-        widget.parentContext,
+      _showSnackWithMessenger(
+        parentMessenger,
         success
             ? '¡Foto de perfil actualizada y optimizada (< 1 MB)!'
             : 'No fue posible subir la foto a Supabase.',
@@ -165,16 +180,16 @@ class _ProfilePhotoDialogContentState
 
     final url = _urlController.text.trim();
     if (url.isEmpty) {
-      _showSnack(
-        widget.parentContext,
+      _showSnackWithMessenger(
+        parentMessenger,
         'Por favor elige una foto de la galería o ingresa un enlace.',
         false,
       );
       return;
     }
     if (!url.startsWith('https://')) {
-      _showSnack(
-        widget.parentContext,
+      _showSnackWithMessenger(
+        parentMessenger,
         'El enlace debe comenzar con https:// por seguridad',
         false,
       );
@@ -190,8 +205,8 @@ class _ProfilePhotoDialogContentState
         .updateProfileAvatar(url);
     widget.onFinishUpdate();
 
-    _showSnack(
-      widget.parentContext,
+    _showSnackWithMessenger(
+      parentMessenger,
       success
           ? '¡Foto de perfil actualizada!'
           : 'No fue posible guardar la foto.',

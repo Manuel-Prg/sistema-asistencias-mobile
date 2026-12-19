@@ -53,7 +53,7 @@ class _ActiveStudentsSheetState extends State<ActiveStudentsSheet> {
       enableRefraction: true,
       child: Container(
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.75,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.75,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,

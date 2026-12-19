@@ -13,6 +13,7 @@ class SegmentedProgressBar extends StatefulWidget {
   final double height;
   final bool isDark;
   final int totalSegments;
+  final bool animate;
 
   const SegmentedProgressBar({
     super.key,
@@ -21,6 +22,7 @@ class SegmentedProgressBar extends StatefulWidget {
     required this.height,
     required this.isDark,
     this.totalSegments = 18,
+    this.animate = true,
   });
 
   @override
@@ -43,7 +45,20 @@ class _SegmentedProgressBarState extends State<SegmentedProgressBar>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    _syncAnimation();
+  }
+
+  @override
+  void didUpdateWidget(covariant SegmentedProgressBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animate != widget.animate) {
+      _syncAnimation();
+    }
+  }
+
+  void _syncAnimation() {
+    final disableAnimations =
+        !widget.animate || MediaQuery.disableAnimationsOf(context);
     if (disableAnimations) {
       _controller.stop();
       _controller.value = 0.25;

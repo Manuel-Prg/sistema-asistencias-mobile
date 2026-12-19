@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 
 /// Nivel de rendimiento del dispositivo según RAM, núcleos CPU y SDK Android:
@@ -79,6 +80,13 @@ class DevicePerformanceInfo {
   /// Indica si conviene desactivar animaciones decorativas infinitas (shimmer/pulsos).
   bool get shouldReduceAnimations => tier == DevicePerformanceTier.low;
 
+  /// Aplica los límites recomendados al caché global de imágenes decodificadas.
+  void applyImageCacheLimits() {
+    final cache = PaintingBinding.instance.imageCache;
+    cache.maximumSizeBytes = recommendedImageCacheBytes;
+    cache.maximumSize = recommendedImageCacheCount;
+  }
+
   /// Etiqueta legible de RAM aproximada (ej. "4 GB RAM"), o vacío si no se conoce.
   String get ramLabel {
     if (totalRamMb <= 0) return '';
@@ -95,6 +103,9 @@ class DevicePerformanceService {
   );
 
   static DevicePerformanceInfo? _cached;
+
+  /// Resultado ya resuelto (precargado en `main()`), o `null` si aún no se consultó.
+  static DevicePerformanceInfo? get cachedInfo => _cached;
 
   /// Umbral de RAM (MB) por debajo del cual se considera un dispositivo limitado.
   /// En Android, equipos con ≤ 4 GB de RAM (~4096 MB) se benefician enormemente

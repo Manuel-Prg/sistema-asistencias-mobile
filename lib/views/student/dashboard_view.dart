@@ -86,7 +86,9 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
 
     final firstName = fullName?.split(' ').first ?? 'Estudiante';
 
-    if (studentState.isLoading && !studentState.isRefreshing) {
+    if (studentState.isLoading &&
+        !studentState.isRefreshing &&
+        studentState.student == null) {
       return const Scaffold(
         body: Center(
           child: Column(
@@ -105,6 +107,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     }
 
     final themePrimary = Theme.of(context).colorScheme.primary;
+    final historyRecords = studentState.history;
 
     return GlassScaffold(
       appBar: const GlassAppBar(),
@@ -114,123 +117,135 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
           ref.read(scheduleProvider.notifier).loadSchedules(),
         ]),
         color: themePrimary,
-        child: SingleChildScrollView(
+        child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 130),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(left: 4, bottom: 12),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              sliver: SliverToBoxAdapter(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      '¡Hola, $firstName!',
-                      style: TextStyle(
-                        fontFamily: AppTheme.brandFont,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        color: themePrimary,
-                        letterSpacing: -0.4,
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4, bottom: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '¡Hola, $firstName!',
+                            style: TextStyle(
+                              fontFamily: AppTheme.brandFont,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                              color: themePrimary,
+                              letterSpacing: -0.4,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Casa Universitaria del Agua · Portal Alumnos',
+                            style: TextStyle(
+                              fontFamily: AppTheme.brandFont,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: themePrimary,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Casa Universitaria del Agua · Portal Alumnos',
-                      style: TextStyle(
-                        fontFamily: AppTheme.brandFont,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: themePrimary,
+                    if (studentState.errorMessage != null)
+                      GlassSurface(
+                        margin: const EdgeInsets.only(bottom: 14),
+                        padding: const EdgeInsets.all(12),
+                        borderRadius: BorderRadius.circular(12),
+                        tintColor: AppColors.terracottaRule.withValues(
+                          alpha: 0.18,
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.error_outline,
+                              color: AppColors.terracottaRule,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                studentState.errorMessage!,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.terracottaRule,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.close, size: 18),
+                              onPressed: () => ref
+                                  .read(studentProvider.notifier)
+                                  .clearError(),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (shouldPromptNotifications && _showNotificationBanner)
+                      NotificationBanner(
+                        onActivate: () => ref
+                            .read(notificationProvider.notifier)
+                            .setNotificationsEnabled(true),
+                        onClose: () =>
+                            setState(() => _showNotificationBanner = false),
+                      ),
+                    RepaintBoundary(
+                      child: CheckInOutCard(
+                        activeRecord: studentState.activeRecord,
+                        isLoading: studentState.isLoading,
+                        onCheckIn: (room, shift) {
+                          ref
+                              .read(studentProvider.notifier)
+                              .checkIn(room: room, shift: shift);
+                        },
+                        onCheckOut: (earlyDepartureReason, {blueLabSubmission}) {
+                          ref
+                              .read(studentProvider.notifier)
+                              .checkOut(
+                                earlyDepartureReason: earlyDepartureReason,
+                                blueLabSubmission: blueLabSubmission,
+                              );
+                        },
                       ),
                     ),
+                    const SizedBox(height: 16),
+                    if (studentState.student != null) ...[
+                      RepaintBoundary(
+                        child: ProgressCard(student: studentState.student!),
+                      ),
+                      const SizedBox(height: 16),
+                      const RepaintBoundary(child: CompletionEstimateCard()),
+                    ],
+                    const SizedBox(height: 16),
+                    if (studentState.infractions != null)
+                      RepaintBoundary(
+                        child: AttendanceHeatmapCard(
+                          infractions: studentState.infractions!,
+                          heatmapWeeks: studentState.heatmapWeeks,
+                        ),
+                      ),
+                    const SizedBox(height: 20),
                   ],
                 ),
               ),
-              if (studentState.errorMessage != null)
-                GlassSurface(
-                  margin: const EdgeInsets.only(bottom: 14),
-                  padding: const EdgeInsets.all(12),
-                  borderRadius: BorderRadius.circular(12),
-                  tintColor: AppColors.terracottaRule.withValues(alpha: 0.18),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.error_outline,
-                        color: AppColors.terracottaRule,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          studentState.errorMessage!,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: AppColors.terracottaRule,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.close, size: 18),
-                        onPressed: () =>
-                            ref.read(studentProvider.notifier).clearError(),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                      ),
-                    ],
-                  ),
-                ),
-              if (shouldPromptNotifications && _showNotificationBanner)
-                NotificationBanner(
-                  onActivate: () => ref
-                      .read(notificationProvider.notifier)
-                      .setNotificationsEnabled(true),
-                  onClose: () =>
-                      setState(() => _showNotificationBanner = false),
-                ),
-              RepaintBoundary(
-                child: CheckInOutCard(
-                  activeRecord: studentState.activeRecord,
-                  isLoading: studentState.isLoading,
-                  onCheckIn: (room, shift) {
-                    ref
-                        .read(studentProvider.notifier)
-                        .checkIn(room: room, shift: shift);
-                  },
-                  onCheckOut: (earlyDepartureReason, {blueLabSubmission}) {
-                    ref
-                        .read(studentProvider.notifier)
-                        .checkOut(
-                          earlyDepartureReason: earlyDepartureReason,
-                          blueLabSubmission: blueLabSubmission,
-                        );
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
-              if (studentState.student != null) ...[
-                RepaintBoundary(
-                  child: ProgressCard(student: studentState.student!),
-                ),
-                const SizedBox(height: 16),
-                const RepaintBoundary(child: CompletionEstimateCard()),
-              ],
-              const SizedBox(height: 16),
-              if (studentState.infractions != null)
-                RepaintBoundary(
-                  child: AttendanceHeatmapCard(
-                    infractions: studentState.infractions!,
-                    heatmapWeeks: studentState.heatmapWeeks,
-                  ),
-                ),
-              const SizedBox(height: 20),
-              RepaintBoundary(
-                child: AttendanceHistoryList(records: studentState.history),
-              ),
-              const SizedBox(height: 20),
-            ],
-          ),
+            ),
+            // Historial construido de forma perezosa (SliverList.builder) para
+            // no construir ni pintar los 15 ítems fuera de pantalla al abrir el inicio.
+            ...AttendanceHistoryList.buildSlivers(
+              context: context,
+              records: historyRecords,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 150),
+            ),
+          ],
         ),
       ),
     );

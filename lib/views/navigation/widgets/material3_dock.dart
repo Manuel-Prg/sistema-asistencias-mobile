@@ -29,6 +29,12 @@ class Material3Dock extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorScheme = Theme.of(context).colorScheme;
 
+    // Preconstruir los 3 subárboles fuera de AnimatedBuilder para evitar
+    // reconstruir los 5 items y sus animaciones en cada frame del scroll.
+    final fullDock = _buildFullDock(isDark, colorScheme);
+    final activeTabPod = _buildActiveTabPod(isDark, colorScheme);
+    final searchPod = _buildSearchPod(isDark, colorScheme);
+
     return SafeArea(
       top: false,
       child: Padding(
@@ -51,7 +57,7 @@ class Material3Dock extends StatelessWidget {
                         scale: 1.0 - t * 0.10,
                         child: IgnorePointer(
                           ignoring: t > 0.4,
-                          child: _buildFullDock(isDark, colorScheme),
+                          child: fullDock,
                         ),
                       ),
                     ),
@@ -67,14 +73,14 @@ class Material3Dock extends StatelessWidget {
                               offset: Offset((1.0 - t) * 44, 0),
                               child: Transform.scale(
                                 scale: 0.65 + t * 0.35,
-                                child: _buildActiveTabPod(isDark, colorScheme),
+                                child: activeTabPod,
                               ),
                             ),
                             Transform.translate(
                               offset: Offset(-(1.0 - t) * 44, 0),
                               child: Transform.scale(
                                 scale: 0.65 + t * 0.35,
-                                child: _buildSearchPod(isDark, colorScheme),
+                                child: searchPod,
                               ),
                             ),
                           ],

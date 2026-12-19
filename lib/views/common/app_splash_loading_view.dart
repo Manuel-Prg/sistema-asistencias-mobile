@@ -85,7 +85,7 @@ class _AppSplashLoadingViewState extends ConsumerState<AppSplashLoadingView>
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final palette = ref.watch(colorThemeProvider);
-    final disableAnimations = MediaQuery.of(context).disableAnimations;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
     final accentColor = isDark
         ? (palette.isDefault ? AppColors.signalAqua : palette.accent)

@@ -32,20 +32,92 @@ class ProfileProgressCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final colorPalette = ref.watch(colorThemeProvider);
+    final reduceAnimations =
+        ref.watch(
+          glassSettingsProvider.select((s) => s.reduceDecorativeAnimations),
+        ) ||
+        MediaQuery.disableAnimationsOf(context);
     final activeThemeColor = isDark
         ? (colorPalette.isDefault ? AppColors.signalAqua : colorPalette.accent)
         : colorPalette.primary;
+
+    final headerTitle = Row(
+      children: [
+        Icon(Icons.insights_rounded, color: activeThemeColor, size: 20),
+        const SizedBox(width: 8),
+        Text(
+          'Progreso del Servicio',
+          style: TextStyle(
+            fontFamily: AppTheme.brandFont,
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: activeThemeColor,
+          ),
+        ),
+      ],
+    );
+
+    final metricsRow = Row(
+      children: [
+        Expanded(
+          child: _MetricTile(
+            label: 'Acumuladas',
+            value: '${accumulatedHours.toStringAsFixed(1)}h',
+            color: activeThemeColor,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _MetricTile(
+            label: 'Faltantes',
+            value: '${remainingHours.toStringAsFixed(1)}h',
+            color: AppColors.amberTolerance,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _MetricTile(
+            label: 'Meta total',
+            value: '${requiredHours.toInt()}h',
+            color: activeThemeColor,
+          ),
+        ),
+      ],
+    );
 
     return GlassSurface(
       padding: const EdgeInsets.all(18),
       borderRadius: BorderRadius.circular(18),
       child: TweenAnimationBuilder<double>(
         tween: Tween<double>(begin: 0.0, end: progressRatio),
-        duration: const Duration(milliseconds: 1200),
+        duration: reduceAnimations
+            ? Duration.zero
+            : const Duration(milliseconds: 1200),
         curve: Curves.easeOutCubic,
-        builder: (context, animatedRatio, _) {
+        child: metricsRow,
+        builder: (context, animatedRatio, staticMetrics) {
           final animatedPercent = (animatedRatio * 100).toStringAsFixed(1);
-          final barColor = activeThemeColor;
+          final bar = StyledProgressBar(
+            ratio: animatedRatio,
+            barColor: activeThemeColor,
+            isDark: isDark,
+            style: barStyle,
+            height: 12,
+          );
+
+          final Widget progressBarWidget =
+              barStyle == ProgressBarStyle.defaultStyle && !reduceAnimations
+              ? RepaintBoundary(
+                  child: bar
+                      .animate(onPlay: (c) => c.repeat())
+                      .shimmer(
+                        delay: 1400.ms,
+                        duration: 2200.ms,
+                        color: Colors.white.withValues(alpha: 0.28),
+                        curve: Curves.easeInOutCubic,
+                      ),
+                )
+              : bar;
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -53,25 +125,7 @@ class ProfileProgressCard extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.insights_rounded,
-                        color: activeThemeColor,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Progreso del Servicio',
-                        style: TextStyle(
-                          fontFamily: AppTheme.brandFont,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: activeThemeColor,
-                        ),
-                      ),
-                    ],
-                  ),
+                  headerTitle,
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,
@@ -93,69 +147,9 @@ class ProfileProgressCard extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 14),
-              // Barra de progreso animada con estilo configurable
-              Builder(
-                builder: (context) {
-                  final bar = StyledProgressBar(
-                    ratio: animatedRatio,
-                    barColor: barColor,
-                    isDark: isDark,
-                    style: barStyle,
-                    height: 12,
-                  );
-
-                  final reduceAnimations =
-                      ref.watch(
-                        glassSettingsProvider.select(
-                          (s) => s.reduceDecorativeAnimations,
-                        ),
-                      ) ||
-                      MediaQuery.disableAnimationsOf(context);
-
-                  if (barStyle == ProgressBarStyle.defaultStyle &&
-                      !reduceAnimations) {
-                    return RepaintBoundary(
-                      child: bar
-                          .animate(onPlay: (c) => c.repeat())
-                          .shimmer(
-                            delay: 1400.ms,
-                            duration: 2200.ms,
-                            color: Colors.white.withValues(alpha: 0.28),
-                            curve: Curves.easeInOutCubic,
-                          ),
-                    );
-                  }
-                  return bar;
-                },
-              ),
+              progressBarWidget,
               const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: _MetricTile(
-                      label: 'Acumuladas',
-                      value: '${accumulatedHours.toStringAsFixed(1)}h',
-                      color: activeThemeColor,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _MetricTile(
-                      label: 'Faltantes',
-                      value: '${remainingHours.toStringAsFixed(1)}h',
-                      color: AppColors.amberTolerance,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _MetricTile(
-                      label: 'Meta total',
-                      value: '${requiredHours.toInt()}h',
-                      color: activeThemeColor,
-                    ),
-                  ),
-                ],
-              ),
+              ?staticMetrics,
             ],
           );
         },

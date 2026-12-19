@@ -1,8 +1,8 @@
-import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/device_performance_service.dart';
+import 'shared_preferences_provider.dart';
 
 /// Estilo visual global de la aplicación:
 /// - [material3]: Diseño plano/sólido Material 3 (máximo rendimiento y menor consumo de GPU/batería)
@@ -114,6 +114,15 @@ class GlassSettingsNotifier extends Notifier<GlassSettings> {
 
   @override
   GlassSettings build() {
+    // Resolución síncrona cuando `main()` ya precargó preferencias y hardware:
+    // el primer frame usa directamente el estilo correcto (sin pintar Liquid
+    // Glass en gama baja para luego cambiar a Material 3).
+    final preloadedPrefs = ref.read(sharedPreferencesProvider);
+    final preloadedPerf = DevicePerformanceService.cachedInfo;
+    if (preloadedPrefs != null && preloadedPerf != null) {
+      return _resolve(preloadedPrefs, preloadedPerf);
+    }
+
     _loadSettings();
     return const GlassSettings();
   }
@@ -127,11 +136,15 @@ class GlassSettingsNotifier extends Notifier<GlassSettings> {
     final perf = results[1] as DevicePerformanceInfo;
 
     // Ajustar dinámicamente el caché de imágenes según el nivel de hardware del dispositivo
-    PaintingBinding.instance.imageCache.maximumSizeBytes =
-        perf.recommendedImageCacheBytes;
-    PaintingBinding.instance.imageCache.maximumSize =
-        perf.recommendedImageCacheCount;
+    perf.applyImageCacheLimits();
 
+    state = _resolve(prefs, perf);
+  }
+
+  static GlassSettings _resolve(
+    SharedPreferences prefs,
+    DevicePerformanceInfo perf,
+  ) {
     final savedStyle = prefs.getString(_visualStyleKey);
     final savedUseSystemFont = prefs.getBool(_useSystemFontKey);
     final savedTransparency = prefs.getDouble(_transparencyKey);
@@ -158,7 +171,7 @@ class GlassSettingsNotifier extends Notifier<GlassSettings> {
           : AppVisualStyle.liquidGlass;
     }
 
-    state = state.copyWith(
+    return const GlassSettings().copyWith(
       visualStyle: resolvedStyle,
       useSystemFont: savedUseSystemFont ?? false,
       transparency: savedTransparency ?? 0.60,

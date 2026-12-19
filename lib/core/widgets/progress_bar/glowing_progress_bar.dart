@@ -13,6 +13,7 @@ class GlowingProgressBar extends StatefulWidget {
   final double height;
   final double maxWidth;
   final bool isDark;
+  final bool animate;
 
   const GlowingProgressBar({
     super.key,
@@ -21,6 +22,7 @@ class GlowingProgressBar extends StatefulWidget {
     required this.height,
     required this.maxWidth,
     required this.isDark,
+    this.animate = true,
   });
 
   @override
@@ -43,7 +45,20 @@ class _GlowingProgressBarState extends State<GlowingProgressBar>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    _syncAnimation();
+  }
+
+  @override
+  void didUpdateWidget(covariant GlowingProgressBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animate != widget.animate) {
+      _syncAnimation();
+    }
+  }
+
+  void _syncAnimation() {
+    final disableAnimations =
+        !widget.animate || MediaQuery.disableAnimationsOf(context);
     if (disableAnimations) {
       _pulseController.stop();
       _pulseController.value = 0.5;

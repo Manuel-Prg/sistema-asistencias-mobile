@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/utils/date_utils.dart';
@@ -47,11 +49,13 @@ final scheduleProvider = NotifierProvider<ScheduleNotifier, ScheduleState>(
 );
 
 class ScheduleNotifier extends Notifier<ScheduleState> {
-  String? get _userId => ref.watch(authProvider).user?.id;
+  String? get _currentUserId => ref.read(authProvider).user?.id;
 
   @override
   ScheduleState build() {
-    final uid = _userId;
+    // Escuchar solo el ID de usuario evita recargar horarios y reprogramar
+    // notificaciones cuando cambian otros campos de authProvider.
+    final uid = ref.watch(authProvider.select((a) => a.user?.id));
     if (uid != null) {
       Future.microtask(() => loadSchedules());
       return ScheduleState(isLoading: true);
@@ -60,15 +64,15 @@ class ScheduleNotifier extends Notifier<ScheduleState> {
   }
 
   Future<void> loadSchedules() async {
-    final uid = _userId;
+    final uid = _currentUserId;
     if (uid == null) return;
     state = state.copyWith(isLoading: true, clearMessages: true);
 
     try {
       final list = await SupabaseService.getStudentSchedules(uid);
       state = state.copyWith(isLoading: false, schedules: list);
-      // Sincronizar alertas locales de tolerancia de entrada según el horario
-      await syncToleranceReminders(list);
+      // Sincronizar alertas locales en segundo plano sin bloquear el refresco de UI
+      unawaited(syncToleranceReminders(list).catchError((_) {}));
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
@@ -96,7 +100,7 @@ class ScheduleNotifier extends Notifier<ScheduleState> {
   }
 
   Future<bool> saveAllSchedules(List<dynamic> dayForms) async {
-    final uid = _userId;
+    final uid = _currentUserId;
     if (uid == null) {
       state = state.copyWith(errorMessage: 'No se encontró la sesión del usuario.');
       return false;
@@ -150,7 +154,7 @@ class ScheduleNotifier extends Notifier<ScheduleState> {
     required String endTime,
     required bool isActive,
   }) async {
-    final uid = _userId;
+    final uid = _currentUserId;
     if (uid == null) return false;
     state = state.copyWith(isSaving: true, clearMessages: true);
 

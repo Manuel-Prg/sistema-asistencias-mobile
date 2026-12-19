@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/utils/date_utils.dart';
@@ -111,11 +113,13 @@ final studentProvider =
     );
 
 class StudentNotifier extends Notifier<StudentDashboardState> {
-  String? get _userId => ref.watch(authProvider).user?.id;
+  String? get _currentUserId => ref.read(authProvider).user?.id;
 
   @override
   StudentDashboardState build() {
-    final uid = _userId;
+    // Escuchar solo el ID de usuario evita recargar todo Supabase cuando cambia
+    // nombre, avatar, isLoading o mensajes de error en authProvider.
+    final uid = ref.watch(authProvider.select((a) => a.user?.id));
     if (uid != null) {
       // Diferir llamada asíncrona para no mutar el estado durante el build
       Future.microtask(() => loadData());
@@ -125,7 +129,7 @@ class StudentNotifier extends Notifier<StudentDashboardState> {
   }
 
   Future<void> loadData({bool isRefresh = false}) async {
-    final uid = _userId;
+    final uid = _currentUserId;
     if (uid == null) return;
 
     if (isRefresh) {
@@ -135,28 +139,32 @@ class StudentNotifier extends Notifier<StudentDashboardState> {
     }
 
     try {
-      final studentFuture = SupabaseService.getStudentData(uid);
-      final activeRecordFuture = SupabaseService.getActiveRecord(uid);
-      final historyFuture = SupabaseService.getAttendanceHistory(
-        uid,
-        limit: 15,
-      );
-      final allRecordsFuture = SupabaseService.getAllStudentAttendance(uid);
-      final activeStudentsFuture = SupabaseService.getActiveStudents();
-
+      // Solo 2 consultas en paralelo: `allRecords` ya viene ordenado por
+      // `check_in DESC`, por lo que `history` (top 15) y `activeRecord`
+      // se derivan localmente sin peticiones redundantes.
       final results = await Future.wait([
-        studentFuture,
-        activeRecordFuture,
-        historyFuture,
-        allRecordsFuture,
-        activeStudentsFuture,
+        SupabaseService.getStudentData(uid),
+        SupabaseService.getAllStudentAttendance(uid),
       ]);
 
       final student = results[0] as Student?;
-      final activeRecord = results[1] as AttendanceRecord?;
-      final history = results[2] as List<AttendanceRecord>;
-      final allRecords = results[3] as List<AttendanceRecord>;
-      final activeStudents = results[4] as List<ActiveStudent>;
+      final allRecords = results[1] as List<AttendanceRecord>;
+
+      final history = allRecords.length > 15
+          ? allRecords.sublist(0, 15)
+          : allRecords;
+
+      AttendanceRecord? activeRecord;
+      for (final r in allRecords) {
+        if (r.isActive) {
+          activeRecord = r;
+          break;
+        }
+      }
+      // Respaldo de seguridad si el alumno superara el límite por defecto de 1000 filas
+      if (activeRecord == null && allRecords.length >= 1000) {
+        activeRecord = await SupabaseService.getActiveRecord(uid);
+      }
 
       final infractions = InfractionService.calculateInfractions(
         allRecords,
@@ -179,11 +187,11 @@ class StudentNotifier extends Notifier<StudentDashboardState> {
         allRecords: allRecords,
         infractions: infractions,
         heatmapWeeks: heatmap,
-        activeStudents: activeStudents,
+        activeStudents: const [],
       );
 
       // Si el alumno tiene turno activo hoy o ya registró alguna entrada hoy,
-      // cancelar la alerta de tolerancia de hoy.
+      // cancelar la alerta de tolerancia de hoy sin bloquear el indicador de refresco.
       final todayIso = AppDateUtils.formatIsoDate(DateTime.now());
       final hasCheckedInToday =
           activeRecord != null ||
@@ -191,7 +199,11 @@ class StudentNotifier extends Notifier<StudentDashboardState> {
             (r) => AppDateUtils.formatIsoDate(r.checkIn) == todayIso,
           );
       if (hasCheckedInToday) {
-        await ReportNotificationService.cancelTodayEntryReminder();
+        unawaited(
+          ReportNotificationService.cancelTodayEntryReminder().catchError(
+            (_) {},
+          ),
+        );
       }
     } catch (e) {
       state = state.copyWith(
@@ -220,7 +232,9 @@ class StudentNotifier extends Notifier<StudentDashboardState> {
     );
 
     if (result.success) {
-      await ReportNotificationService.cancelTodayEntryReminder();
+      unawaited(
+        ReportNotificationService.cancelTodayEntryReminder().catchError((_) {}),
+      );
       await loadData();
       if (result.warning != null) {
         state = state.copyWith(lastWarningMessage: result.warning);
@@ -250,24 +264,28 @@ class StudentNotifier extends Notifier<StudentDashboardState> {
 
     if (result.success) {
       // Si el alumno estuvo en Sala 1 o Todas, guardar la bitácora del Laboratorio Azul
+      // en paralelo con la recarga del dashboard para ahorrar un viaje de red.
       if (blueLabSubmission != null && active != null && authState.user != null) {
         final studentName =
             authState.profile?.fullName ??
             authState.user?.email ??
             'Guardián';
-        await SupabaseService.submitBlueLabLog(
-          studentId: authState.user!.id,
-          studentName: studentName,
-          shift: blueLabSubmission.shift.isNotEmpty
-              ? blueLabSubmission.shift
-              : 'no_especificado',
-          room: active.room,
-          submission: blueLabSubmission,
-          attendanceId: active.id,
-        );
+        await Future.wait([
+          SupabaseService.submitBlueLabLog(
+            studentId: authState.user!.id,
+            studentName: studentName,
+            shift: blueLabSubmission.shift.isNotEmpty
+                ? blueLabSubmission.shift
+                : 'no_especificado',
+            room: active.room,
+            submission: blueLabSubmission,
+            attendanceId: active.id,
+          ),
+          loadData(),
+        ]);
+      } else {
+        await loadData();
       }
-
-      await loadData();
     } else {
       state = state.copyWith(
         isLoading: false,

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../providers/glass_settings_provider.dart';
 import 'progress_bar/aurora_progress_bar.dart';
 import 'progress_bar/bubbles_progress_bar.dart';
 import 'progress_bar/capsule_progress_bar.dart';
@@ -45,7 +47,7 @@ enum ProgressBarStyle {
 
 /// Widget reutilizable de barra de progreso de horas con soporte para
 /// múltiples estilos visuales expresivos.
-class StyledProgressBar extends StatelessWidget {
+class StyledProgressBar extends ConsumerWidget {
   /// Ratio de progreso entre 0.0 y 1.0.
   final double ratio;
 
@@ -61,6 +63,10 @@ class StyledProgressBar extends StatelessWidget {
   /// Altura base de la barra en píxeles lógicos.
   final double height;
 
+  /// Permite forzar habilitar/deshabilitar animaciones continuas; si es `null`,
+  /// respeta automáticamente `reduceDecorativeAnimations` en gama baja.
+  final bool? enableAnimation;
+
   const StyledProgressBar({
     super.key,
     required this.ratio,
@@ -68,11 +74,17 @@ class StyledProgressBar extends StatelessWidget {
     required this.isDark,
     this.style = ProgressBarStyle.defaultStyle,
     this.height = 12,
+    this.enableAnimation,
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final clampedRatio = ratio.clamp(0.0, 1.0);
+    final shouldAnimate =
+        enableAnimation ??
+        !ref.watch(
+          glassSettingsProvider.select((s) => s.reduceDecorativeAnimations),
+        );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -95,6 +107,7 @@ class StyledProgressBar extends StatelessWidget {
               height: height,
               maxWidth: maxWidth,
               isDark: isDark,
+              animate: shouldAnimate,
             );
 
           case ProgressBarStyle.segmented:
@@ -103,6 +116,7 @@ class StyledProgressBar extends StatelessWidget {
               barColor: barColor,
               height: height,
               isDark: isDark,
+              animate: shouldAnimate,
             );
 
           case ProgressBarStyle.glowing:
@@ -112,6 +126,7 @@ class StyledProgressBar extends StatelessWidget {
               height: height,
               maxWidth: maxWidth,
               isDark: isDark,
+              animate: shouldAnimate,
             );
 
           case ProgressBarStyle.bubbles:
@@ -121,6 +136,7 @@ class StyledProgressBar extends StatelessWidget {
               height: height,
               maxWidth: maxWidth,
               isDark: isDark,
+              animate: shouldAnimate,
             );
 
           case ProgressBarStyle.aurora:
@@ -130,6 +146,7 @@ class StyledProgressBar extends StatelessWidget {
               height: height,
               maxWidth: maxWidth,
               isDark: isDark,
+              animate: shouldAnimate,
             );
         }
       },

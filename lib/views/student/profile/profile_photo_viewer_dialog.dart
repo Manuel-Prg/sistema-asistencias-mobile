@@ -67,8 +67,8 @@ class ProfilePhotoViewerDialog extends StatelessWidget {
                   children: [
                     Container(
                       constraints: BoxConstraints(
-                        maxHeight: MediaQuery.of(context).size.height * 0.65,
-                        maxWidth: MediaQuery.of(context).size.width * 0.92,
+                        maxHeight: MediaQuery.sizeOf(context).height * 0.65,
+                        maxWidth: MediaQuery.sizeOf(context).width * 0.92,
                       ),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(24),

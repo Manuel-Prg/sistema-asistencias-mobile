@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants/app_colors.dart';
+import 'shared_preferences_provider.dart';
 
 class AppColorPalette {
   final String id;
@@ -111,19 +112,27 @@ class ColorThemeNotifier extends Notifier<AppColorPalette> {
 
   @override
   AppColorPalette build() {
+    // Resolución síncrona con preferencias precargadas (sin destello de paleta).
+    final preloaded = ref.read(sharedPreferencesProvider);
+    if (preloaded != null) return _parse(preloaded.getString(_prefKey));
+
     _loadFromPrefs();
     return AppPalettes.defaultCua;
+  }
+
+  static AppColorPalette _parse(String? savedId) {
+    if (savedId == null) return AppPalettes.defaultCua;
+    return AppPalettes.all.firstWhere(
+      (p) => p.id == savedId,
+      orElse: () => AppPalettes.defaultCua,
+    );
   }
 
   Future<void> _loadFromPrefs() async {
     final prefs = await SharedPreferences.getInstance();
     final savedId = prefs.getString(_prefKey);
     if (savedId != null) {
-      final found = AppPalettes.all.firstWhere(
-        (p) => p.id == savedId,
-        orElse: () => AppPalettes.defaultCua,
-      );
-      state = found;
+      state = _parse(savedId);
     }
   }
 

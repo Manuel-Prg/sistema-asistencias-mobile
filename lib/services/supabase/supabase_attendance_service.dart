@@ -125,8 +125,20 @@ class SupabaseAttendanceService {
       return CheckInResult(success: false, error: 'No autenticado');
     }
 
-    // 1. Validar que no haya completado horas
-    final student = await SupabaseProfileService.getStudentData(user.id);
+    // 1. Consultar en paralelo: datos del alumno, entrada activa y (si aplica)
+    //    horario + evento del día para reducir de 3 viajes de red secuenciales a 1.
+    final now = DateTime.now();
+    final preflightFutures = <Future<dynamic>>[
+      SupabaseProfileService.getStudentData(user.id),
+      getActiveRecord(user.id),
+      if (!isEvent) ...[
+        SupabaseScheduleService.getStudentSchedules(user.id),
+        hasEventAttendanceToday(user.id, now),
+      ],
+    ];
+    final preflight = await Future.wait(preflightFutures);
+
+    final student = preflight[0];
     if (student != null && student.isCompleted) {
       return CheckInResult(
         success: false,
@@ -136,10 +148,10 @@ class SupabaseAttendanceService {
     }
 
     // 2. Validar entrada activa existente
-    final activeRecord = await getActiveRecord(user.id);
+    final activeRecord = preflight[1] as AttendanceRecord?;
     if (activeRecord != null) {
-      final now = DateTime.now().toUtc();
-      if (now.difference(activeRecord.checkIn.toUtc()).inHours >= 24) {
+      final nowUtc = now.toUtc();
+      if (nowUtc.difference(activeRecord.checkIn.toUtc()).inHours >= 24) {
         await _client
             .from('attendance_records')
             .update({
@@ -160,18 +172,13 @@ class SupabaseAttendanceService {
       }
     }
 
-    // 3. Consultar horarios y si ya tuvo un evento hoy para calcular retardo
-    final now = DateTime.now();
+    // 3. Calcular retardo contra "Tu Horario"
     late final LateCheckResult lateCheck;
     if (isEvent) {
       lateCheck = LateCheckResult(isLate: false, lateMinutes: 0);
     } else {
-      final results = await Future.wait([
-        SupabaseScheduleService.getStudentSchedules(user.id),
-        hasEventAttendanceToday(user.id, now),
-      ]);
-      final schedules = results[0] as List<StudentSchedule>;
-      final hasEventToday = results[1] as bool;
+      final schedules = preflight[2] as List<StudentSchedule>;
+      final hasEventToday = preflight[3] as bool;
       lateCheck = InfractionService.checkIfCheckInIsLate(
         now,
         schedules,

@@ -95,10 +95,18 @@ class _EventsViewState extends ConsumerState<EventsView> {
 
   @override
   Widget build(BuildContext context) {
-    final studentState = ref.watch(studentProvider);
+    final eventState = ref.watch(
+      studentProvider.select(
+        (s) => (
+          hasActiveSession: s.hasActiveSession,
+          isLoading: s.isLoading,
+          history: s.history,
+        ),
+      ),
+    );
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final eventHistory = studentState.history.where((r) => r.isEvent).toList();
+    final eventHistory = eventState.history.where((r) => r.isEvent).toList();
     final double totalEventHours = eventHistory.fold(
       0.0,
       (sum, r) => sum + (r.hoursWorked ?? 0.0),
@@ -148,8 +156,8 @@ class _EventsViewState extends ConsumerState<EventsView> {
             eventNameController: _eventNameController,
             selectedShift: _selectedShift,
             popularEvents: _popularEvents,
-            hasActiveSession: studentState.hasActiveSession,
-            isLoading: studentState.isLoading,
+            hasActiveSession: eventState.hasActiveSession,
+            isLoading: eventState.isLoading,
             onSelectShift: (shift) => setState(() => _selectedShift = shift),
             onSelectPopularEvent: (ev) =>
                 setState(() => _eventNameController.text = ev),

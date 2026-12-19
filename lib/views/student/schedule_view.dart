@@ -170,11 +170,14 @@ class _ScheduleViewState extends ConsumerState<ScheduleView> {
 
   @override
   Widget build(BuildContext context) {
-    final scheduleState = ref.watch(scheduleProvider);
-    Theme.of(context).brightness == Brightness.dark;
+    final scheduleData = ref.watch(
+      scheduleProvider.select(
+        (s) => (schedules: s.schedules, isSaving: s.isSaving),
+      ),
+    );
 
-    if (scheduleState.schedules.isNotEmpty && !_initialized) {
-      _syncFromSchedules(scheduleState.schedules);
+    if (scheduleData.schedules.isNotEmpty && !_initialized) {
+      _syncFromSchedules(scheduleData.schedules);
     }
 
     final activeCount = _daysForm.values.where((d) => d.isActive).length;
@@ -225,7 +228,7 @@ class _ScheduleViewState extends ConsumerState<ScheduleView> {
           const SizedBox(height: 14),
 
           ScheduleSaveButton(
-            isLoading: scheduleState.isSaving,
+            isLoading: scheduleData.isSaving,
             onSave: _saveAll,
           ),
           const SizedBox(height: 20),

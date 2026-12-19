@@ -11,6 +11,9 @@ class AppTheme {
   static const String defaultBrandFont = 'Archer';
   static bool _useSystemFont = false;
 
+  static final Map<String, ThemeData> _baseCache = {};
+  static final Map<String, ThemeData> _resolvedCache = {};
+
   /// Retorna la fuente de marca ('Archer') o `null` para usar la fuente nativa del sistema.
   static String? get brandFont => _useSystemFont ? null : defaultBrandFont;
 
@@ -18,9 +21,15 @@ class AppTheme {
     _useSystemFont = useSystem;
   }
 
-  static ThemeData get lightTheme => BaseThemeBuilder.buildLight(brandFont);
+  static ThemeData get lightTheme => _baseCache.putIfAbsent(
+    'light_${brandFont ?? 'sys'}',
+    () => BaseThemeBuilder.buildLight(brandFont),
+  );
 
-  static ThemeData get darkTheme => BaseThemeBuilder.buildDark(brandFont);
+  static ThemeData get darkTheme => _baseCache.putIfAbsent(
+    'dark_${brandFont ?? 'sys'}',
+    () => BaseThemeBuilder.buildDark(brandFont),
+  );
 
   static ThemeData getThemeWithPalette(
     ThemeData baseTheme,
@@ -28,20 +37,24 @@ class AppTheme {
     required bool isDark,
     bool isMaterial3 = false,
   }) {
-    if (isMaterial3) {
-      return Material3ThemeBuilder.build(
+    final key =
+        '${palette.id}_${isDark ? 'd' : 'l'}_${isMaterial3 ? 'm3' : 'lg'}_${brandFont ?? 'sys'}';
+    return _resolvedCache.putIfAbsent(key, () {
+      if (isMaterial3) {
+        return Material3ThemeBuilder.build(
+          baseTheme,
+          palette: palette,
+          isDark: isDark,
+          fontFamily: brandFont,
+        );
+      }
+
+      return PaletteThemeBuilder.build(
         baseTheme,
-        palette: palette,
+        palette,
         isDark: isDark,
         fontFamily: brandFont,
       );
-    }
-
-    return PaletteThemeBuilder.build(
-      baseTheme,
-      palette,
-      isDark: isDark,
-      fontFamily: brandFont,
-    );
+    });
   }
 }

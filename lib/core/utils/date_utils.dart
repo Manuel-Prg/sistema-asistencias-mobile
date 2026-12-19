@@ -16,7 +16,6 @@ class AppDateUtils {
     'es_MX',
   );
   static final DateFormat _timeFormat = DateFormat('hh:mm a');
-  static final DateFormat _isoDateFormat = DateFormat('yyyy-MM-dd');
 
   /// Formatea una fecha completa: "Lunes, 25 de mayo de 2026"
   static String formatFullDate(DateTime dateTime) {
@@ -55,9 +54,14 @@ class AppDateUtils {
     }
   }
 
-  /// Formatea en "yyyy-MM-dd"
+  /// Formatea en "yyyy-MM-dd" sin overhead de `DateFormat` (ruta caliente en
+  /// simulaciones de calendario y mapa de calor).
   static String formatIsoDate(DateTime dateTime) {
-    return _isoDateFormat.format(dateTime.toLocal());
+    final local = dateTime.toLocal();
+    final y = local.year.toString().padLeft(4, '0');
+    final m = local.month.toString().padLeft(2, '0');
+    final d = local.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
   }
 
   /// Formatea un rango de horas: "11:00 AM - 02:30 PM"

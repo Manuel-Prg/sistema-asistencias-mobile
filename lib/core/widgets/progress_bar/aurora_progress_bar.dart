@@ -13,6 +13,7 @@ class AuroraProgressBar extends StatefulWidget {
   final double height;
   final double maxWidth;
   final bool isDark;
+  final bool animate;
 
   const AuroraProgressBar({
     super.key,
@@ -21,6 +22,7 @@ class AuroraProgressBar extends StatefulWidget {
     required this.height,
     required this.maxWidth,
     this.isDark = false,
+    this.animate = true,
   });
 
   @override
@@ -43,7 +45,20 @@ class _AuroraProgressBarState extends State<AuroraProgressBar>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    _syncAnimation();
+  }
+
+  @override
+  void didUpdateWidget(covariant AuroraProgressBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animate != widget.animate) {
+      _syncAnimation();
+    }
+  }
+
+  void _syncAnimation() {
+    final disableAnimations =
+        !widget.animate || MediaQuery.disableAnimationsOf(context);
     if (disableAnimations) {
       _controller.stop();
       _controller.value = 0.25;
@@ -87,15 +102,42 @@ class _ExpressiveAuroraPainter extends CustomPainter {
   final double ratio;
   final Color barColor;
   final bool isDark;
+  final Color _coolTone;
+  final Color _warmTone;
+  final Color _pearlTone;
+  final Color? _capColor;
 
   _ExpressiveAuroraPainter({
     required this.animation,
     required this.ratio,
     required this.barColor,
     required this.isDark,
-  }) : super(repaint: animation);
+  }) : _coolTone = _shiftHue(barColor, -42, lightnessDelta: 0.02),
+       _warmTone = _shiftHue(barColor, 44, lightnessDelta: 0.08),
+       _pearlTone =
+           Color.lerp(
+             _shiftHue(barColor, 44, lightnessDelta: 0.08),
+             Colors.white,
+             0.45,
+           ) ??
+           _shiftHue(barColor, 44, lightnessDelta: 0.08),
+       _capColor = Color.lerp(
+         barColor,
+         Color.lerp(
+               _shiftHue(barColor, 44, lightnessDelta: 0.08),
+               Colors.white,
+               0.45,
+             ) ??
+             barColor,
+         0.55,
+       ),
+       super(repaint: animation);
 
-  Color _shiftHue(Color base, double deltaHue, {double lightnessDelta = 0.0}) {
+  static Color _shiftHue(
+    Color base,
+    double deltaHue, {
+    double lightnessDelta = 0.0,
+  }) {
     final hsl = HSLColor.fromColor(base);
     final rawHue = (hsl.hue + deltaHue) % 360.0;
     final newHue = rawHue < 0 ? rawHue + 360.0 : rawHue;
@@ -180,9 +222,9 @@ class _ExpressiveAuroraPainter extends CustomPainter {
     ribbonAPath.lineTo(activeEndX, centerY);
     ribbonBPath.lineTo(activeEndX, centerY);
 
-    final coolTone = _shiftHue(barColor, -42, lightnessDelta: 0.02);
-    final warmTone = _shiftHue(barColor, 44, lightnessDelta: 0.08);
-    final pearlTone = Color.lerp(warmTone, Colors.white, 0.45) ?? warmTone;
+    final coolTone = _coolTone;
+    final warmTone = _warmTone;
+    final pearlTone = _pearlTone;
     final activeRect = Rect.fromLTWH(padX, 0, math.max(1.0, activeLen), h);
     final colorShift = math.sin(phase) * 0.25;
 
@@ -241,7 +283,7 @@ class _ExpressiveAuroraPainter extends CustomPainter {
       barColor: warmTone,
       isDark: isDark,
       haloIntensity: 1.2,
-      capColorOverride: Color.lerp(barColor, pearlTone, 0.55),
+      capColorOverride: _capColor,
     );
   }
 

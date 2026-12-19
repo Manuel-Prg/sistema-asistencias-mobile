@@ -37,11 +37,14 @@ class CheckInOutCard extends ConsumerStatefulWidget {
   ConsumerState<CheckInOutCard> createState() => _CheckInOutCardState();
 }
 
-class _CheckInOutCardState extends ConsumerState<CheckInOutCard> {
+class _CheckInOutCardState extends ConsumerState<CheckInOutCard>
+    with WidgetsBindingObserver {
   String _selectedRoom = AppConstants.rooms.first;
   bool _hasManuallySelectedRoom = false;
   String _selectedShift = AppConstants.shiftMatutino;
   Timer? _timer;
+  bool _isAppResumed = true;
+  bool _isTickerActive = true;
   final ValueNotifier<Duration> _elapsedNotifier = ValueNotifier<Duration>(
     Duration.zero,
   );
@@ -49,20 +52,43 @@ class _CheckInOutCardState extends ConsumerState<CheckInOutCard> {
   @override
   void initState() {
     super.initState();
-    _startTimerIfNeeded();
+    WidgetsBinding.instance.addObserver(this);
+    _syncTimer();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Pausa el temporizador cuando el tab de Inicio queda oculto en IndexedStack
+    // (TickerMode solo detiene Tickers, no Timer.periodic).
+    final active = TickerMode.valuesOf(context).enabled;
+    if (_isTickerActive != active) {
+      _isTickerActive = active;
+      _syncTimer();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final resumed = state == AppLifecycleState.resumed;
+    if (_isAppResumed != resumed) {
+      _isAppResumed = resumed;
+      _syncTimer();
+    }
   }
 
   @override
   void didUpdateWidget(covariant CheckInOutCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.activeRecord?.id != oldWidget.activeRecord?.id) {
-      _startTimerIfNeeded();
+      _syncTimer();
     }
   }
 
-  void _startTimerIfNeeded() {
+  void _syncTimer() {
     _timer?.cancel();
-    if (widget.activeRecord != null) {
+    _timer = null;
+    if (widget.activeRecord != null && _isAppResumed && _isTickerActive) {
       _updateElapsed();
       _timer = Timer.periodic(const Duration(seconds: 1), (_) {
         _updateElapsed();
@@ -80,6 +106,7 @@ class _CheckInOutCardState extends ConsumerState<CheckInOutCard> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _elapsedNotifier.dispose();
     super.dispose();
@@ -95,10 +122,7 @@ class _CheckInOutCardState extends ConsumerState<CheckInOutCard> {
         room: active.room,
       );
       if (submission == null || !mounted) return;
-      widget.onCheckOut(
-        earlyDepartureReason,
-        blueLabSubmission: submission,
-      );
+      widget.onCheckOut(earlyDepartureReason, blueLabSubmission: submission);
     } else {
       widget.onCheckOut(earlyDepartureReason);
     }
@@ -181,7 +205,9 @@ class _CheckInOutCardState extends ConsumerState<CheckInOutCard> {
                       ),
                       const SizedBox(width: 7),
                       Text(
-                        hasActive ? 'SESIÓN EN CURSO' : 'REGISTRO DE ASISTENCIA',
+                        hasActive
+                            ? 'SESIÓN EN CURSO'
+                            : 'REGISTRO DE ASISTENCIA',
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w800,

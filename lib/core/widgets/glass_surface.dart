@@ -34,12 +34,36 @@ class GlassSurface extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(glassSettingsProvider);
+    // Seleccionar solo los campos visuales relevantes evita reconstruir decenas
+    // de tarjetas al cambiar fuente, blur (si enableRefraction es false) o en Material 3.
+    final glassProps = ref.watch(
+      glassSettingsProvider.select(
+        (s) => s.isMaterial3
+            ? (
+                isMaterial3: true,
+                transparency: 0.0,
+                effectiveOpacity: 1.0,
+                showBorders: false,
+                blurSigma: 0.0,
+                enableBlur: false,
+                isLowEndDevice: false,
+              )
+            : (
+                isMaterial3: false,
+                transparency: s.transparency,
+                effectiveOpacity: s.effectiveOpacity,
+                showBorders: s.showBorders,
+                blurSigma: enableRefraction ? s.blurSigma : 0.0,
+                enableBlur: enableRefraction ? s.enableBlur : false,
+                isLowEndDevice: enableRefraction ? s.isLowEndDevice : false,
+              ),
+      ),
+    );
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final radius = borderRadius ?? BorderRadius.circular(20);
 
     // Modo Material 3 Expressive: tarjetas tonales planas sin borde, radio amplio y 0 blur
-    if (settings.isMaterial3) {
+    if (glassProps.isMaterial3) {
       final scheme = Theme.of(context).colorScheme;
       final baseCardColor = scheme.surfaceContainerLow;
       final Color flatColor = tintColor != null
@@ -70,7 +94,7 @@ class GlassSurface extends ConsumerWidget {
       return m3Card;
     }
 
-    final opacity = settings.effectiveOpacity;
+    final opacity = glassProps.effectiveOpacity;
     final defaultBaseColor = isDark
         ? AppColors.pondCardDark
         : AppColors.sillarCard;
@@ -78,7 +102,7 @@ class GlassSurface extends ConsumerWidget {
 
     final isDarkBase = activeBase.computeLuminance() < 0.20;
     final effectiveAlpha = (!isDark && isDarkBase)
-        ? (0.38 + (1.0 - settings.transparency) * 0.44).clamp(0.30, 0.85)
+        ? (0.38 + (1.0 - glassProps.transparency) * 0.44).clamp(0.30, 0.85)
         : opacity;
 
     // Color de tinte equilibrado para el lente Liquid Glass
@@ -91,7 +115,7 @@ class GlassSurface extends ConsumerWidget {
           );
 
     final cornerRadiusValue = radius.topLeft.x;
-    final useOpticalLens = enableRefraction && settings.enableBlur;
+    final useOpticalLens = enableRefraction && glassProps.enableBlur;
 
     Widget innerContent = padding != null
         ? Padding(padding: padding!, child: child)
@@ -110,10 +134,10 @@ class GlassSurface extends ConsumerWidget {
             isDark: isDark,
             cornerRadius: cornerRadiusValue,
             tintColor: lensTint,
-            blurSigma: settings.blurSigma,
-            showBorders: settings.showBorders,
+            blurSigma: glassProps.blurSigma,
+            showBorders: glassProps.showBorders,
             isCircle: shape == BoxShape.circle,
-            liteGlass: settings.isLowEndDevice,
+            liteGlass: glassProps.isLowEndDevice,
           ),
           child: innerContent,
         ),
@@ -148,7 +172,7 @@ class GlassSurface extends ConsumerWidget {
               ],
       );
 
-      final border = settings.showBorders
+      final border = glassProps.showBorders
           ? Border.all(
               color: isDark
                   ? Colors.white.withValues(alpha: 0.20)

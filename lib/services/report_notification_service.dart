@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:timezone/data/latest_all.dart' as tz;
+import 'package:timezone/data/latest_10y.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../models/scheduled_event.dart';
@@ -22,6 +22,7 @@ class ReportNotificationService {
   static const String _prefFilledMutedMonth = 'report_filled_muted_month';
   static const String _prefUploadedMutedMonth = 'report_uploaded_muted_month';
   static bool _initialized = false;
+  static Future<void>? _initFuture;
 
   static String monthKeyFor(DateTime date) =>
       MonthlyReportScheduler.monthKeyFor(date);
@@ -72,9 +73,13 @@ class ReportNotificationService {
   }
 
   /// Inicializa el motor de notificaciones y la zona horaria de Villahermosa, Tabasco (UTC-6).
-  static Future<void> initialize() async {
-    if (_initialized) return;
+  /// Deduplica llamadas concurrentes para permitir inicialización en segundo plano sin bloquear el arranque.
+  static Future<void> initialize() {
+    if (_initialized) return Future.value();
+    return _initFuture ??= _doInitialize();
+  }
 
+  static Future<void> _doInitialize() async {
     try {
       tz.initializeTimeZones();
       try {
@@ -100,15 +105,16 @@ class ReportNotificationService {
         },
       );
 
-      await MonthlyReportScheduler.createNotificationChannel(_plugin);
-      await AttendanceToleranceScheduler.createNotificationChannel(_plugin);
-      await ScheduledEventNotificationScheduler.createNotificationChannel(
-        _plugin,
-      );
+      await Future.wait([
+        MonthlyReportScheduler.createNotificationChannel(_plugin),
+        AttendanceToleranceScheduler.createNotificationChannel(_plugin),
+        ScheduledEventNotificationScheduler.createNotificationChannel(_plugin),
+      ]);
 
       _initialized = true;
       debugPrint('ReportNotificationService inicializado correctamente');
     } catch (e) {
+      _initFuture = null;
       debugPrint('Error inicializando ReportNotificationService: $e');
     }
   }
@@ -150,6 +156,7 @@ class ReportNotificationService {
 
   /// Cancela todas las notificaciones de reportes y alertas de asistencia.
   static Future<void> cancelAllReportReminders() async {
+    await initialize();
     await _plugin.cancelAll();
   }
 

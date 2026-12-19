@@ -109,21 +109,35 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
 
   @override
   Widget build(BuildContext context) {
-    final authState = ref.watch(authProvider);
-    final studentState = ref.watch(studentProvider);
+    final authInfo = ref.watch(
+      authProvider.select(
+        (a) => (
+          fullName: a.profile?.fullName ?? 'Estudiante',
+          email: a.user?.email ?? '',
+          avatarUrl: a.profile?.avatarUrl,
+        ),
+      ),
+    );
+    final studentInfo = ref.watch(
+      studentProvider.select(
+        (s) => (
+          studentType: s.student?.studentTypeFormatted ?? 'Servicio Social',
+          assignedRoom: s.currentDisplayRoom,
+          requiredHours: s.student?.requiredHours ?? 480,
+          accumulatedHours: s.student?.accumulatedHours ?? 0.0,
+        ),
+      ),
+    );
     final barStyle = ref.watch(progressBarStyleProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final profile = authState.profile;
-    final student = studentState.student;
-
-    final fullName = profile?.fullName ?? 'Estudiante';
-    final email = authState.user?.email ?? '';
-    final avatarUrl = profile?.avatarUrl;
-    final studentType = student?.studentTypeFormatted ?? 'Servicio Social';
-    final assignedRoom = studentState.currentDisplayRoom;
-    final requiredHours = student?.requiredHours ?? 480;
-    final accumulatedHours = student?.accumulatedHours ?? 0.0;
+    final fullName = authInfo.fullName;
+    final email = authInfo.email;
+    final avatarUrl = authInfo.avatarUrl;
+    final studentType = studentInfo.studentType;
+    final assignedRoom = studentInfo.assignedRoom;
+    final requiredHours = studentInfo.requiredHours;
+    final accumulatedHours = studentInfo.accumulatedHours;
     final primaryColor = Theme.of(context).colorScheme.primary;
 
     return GlassScaffold(
